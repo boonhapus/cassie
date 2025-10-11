@@ -92,7 +92,7 @@ window.calculateSelectorStability = function calculateSelectorStability(selector
   }
 
   if (hasSemanticDataAttribute(selector)) {
-    score += 30;
+    score += 35;
     details.semanticDataAttribute = true;
   }
 
