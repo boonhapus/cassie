@@ -12,10 +12,17 @@ PROJECT_ROOT = Path(__file__).parent.parent
 SRC_DIR = PROJECT_ROOT / "src"
 DIST_DIR = PROJECT_ROOT / "dist"
 
-# Files to copy from src to dist
-FILES_TO_COPY = [
-    "content.js",
-    "content.css",
+# File patterns to automatically copy from src to dist
+FILE_PATTERNS = [
+    "*.js",
+    "*.css",
+    "*.html",
+]
+
+# Files to exclude from automatic copying
+EXCLUDE_FILES = [
+    "firefox.manifest.json",  # Handled separately
+    "chrome.manifest.json",   # Not needed for Firefox
 ]
 
 # Directories to copy from src to dist
@@ -43,17 +50,25 @@ def create_dist():
 
 
 def copy_files():
-    """Copy individual files to dist"""
+    """Copy files matching patterns to dist"""
     print("Copying files...")
-    for file in FILES_TO_COPY:
-        src_file = SRC_DIR / file
-        dst_file = DIST_DIR / file
+    copied_count = 0
 
-        if src_file.exists():
-            print(f"  {file}")
+    for pattern in FILE_PATTERNS:
+        for src_file in SRC_DIR.glob(pattern):
+            # Skip excluded files and directories
+            if src_file.is_dir():
+                continue
+            if src_file.name in EXCLUDE_FILES:
+                continue
+
+            dst_file = DIST_DIR / src_file.name
+            print(f"  {src_file.name}")
             shutil.copy2(src_file, dst_file)
-        else:
-            print(f"  WARNING: {file} not found in src/")
+            copied_count += 1
+
+    if copied_count == 0:
+        print("  WARNING: No files found matching patterns")
 
 
 def copy_directories():
