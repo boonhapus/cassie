@@ -1,0 +1,198 @@
+/* Cassie - Pendo Extension Styles */
+
+:root {
+    --cassie-pink: #FF4876;
+    --cassie-pink-glow: rgba(255, 72, 118, 0.6);
+    --cassie-pink-soft: rgba(255, 72, 118, 0.1);
+}
+
+/* Ghost floating animation */
+@keyframes cassie-float {
+    0%, 100% {
+        transform: translateY(-50%) translateX(0);
+    }
+    50% {
+        transform: translateY(-50%) translateX(0) translateY(-3px);
+    }
+}
+
+/* Ghost pulsing glow animation */
+@keyframes cassie-glow-pulse {
+    0%, 100% {
+        filter: drop-shadow(0 0 2px var(--cassie-pink))
+                drop-shadow(0 0 4px var(--cassie-pink-glow));
+        opacity: 1;
+    }
+    50% {
+        filter: drop-shadow(0 0 4px var(--cassie-pink))
+                drop-shadow(0 0 8px var(--cassie-pink-glow))
+                drop-shadow(0 0 12px var(--cassie-pink-glow));
+        opacity: 0.85;
+    }
+}
+
+/* Spooky blink animation for eyes */
+@keyframes cassie-eye-blink {
+    0%, 90%, 100% {
+        opacity: 1;
+    }
+    93%, 97% {
+        opacity: 0;
+    }
+}
+
+/* Ghost indicator container */
+.cassie-ghost-indicator {
+    animation:
+        cassie-float 3s ease-in-out infinite,
+        cassie-glow-pulse 2s ease-in-out infinite;
+    transition: transform 0.2s ease;
+}
+
+.cassie-ghost-indicator:hover {
+    animation-play-state: paused;
+    transform: translateY(-50%) scale(1.15) !important;
+}
+
+/* Make the ghost eyes blink */
+.cassie-ghost-indicator svg circle {
+    animation: cassie-eye-blink 4s ease-in-out infinite;
+}
+
+.cassie-ghost-indicator svg circle:nth-of-type(2) {
+    animation-delay: 0.1s;
+}
+
+/* Tooltip styling */
+.cassie-tooltip {
+    position: absolute;
+    left: 100%;
+    top: 50%;
+    transform: translateY(-50%);
+    margin-left: 15px;
+
+    /* Layout */
+    padding: 12px 16px;
+    min-width: 200px;
+    max-width: 300px;
+
+    /* Typography */
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', sans-serif;
+    font-size: 13px;
+    line-height: 1.5;
+    color: #2d3748;
+    text-align: left;
+    white-space: normal;
+
+    /* Styling */
+    background: white;
+    border: 2px solid var(--cassie-pink);
+    border-radius: 8px;
+    box-shadow:
+        0 0 0 1px rgba(255, 72, 118, 0.1),
+        0 0 12px var(--cassie-pink-glow),
+        0 0 20px rgba(255, 72, 118, 0.3),
+        0 4px 12px rgba(0, 0, 0, 0.15);
+
+    /* Animation */
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.2s ease, visibility 0.2s ease, transform 0.2s ease;
+    pointer-events: none;
+    z-index: 10001;
+}
+
+/* Tooltip arrow */
+.cassie-tooltip::before {
+    content: '';
+    position: absolute;
+    right: 100%;
+    top: 50%;
+    transform: translateY(-50%);
+
+    border: 8px solid transparent;
+    border-right-color: var(--cassie-pink);
+}
+
+.cassie-tooltip::after {
+    content: '';
+    position: absolute;
+    right: 100%;
+    top: 50%;
+    transform: translateY(-50%);
+    margin-right: -1px;
+
+    border: 6px solid transparent;
+    border-right-color: white;
+}
+
+/* Show tooltip on hover */
+.cassie-ghost-indicator:hover .cassie-tooltip {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(-50%) translateX(5px);
+}
+
+/* Tooltip glow animation on hover */
+@keyframes cassie-tooltip-glow {
+    0%, 100% {
+        box-shadow:
+            0 0 0 1px rgba(255, 72, 118, 0.1),
+            0 0 12px var(--cassie-pink-glow),
+            0 0 20px rgba(255, 72, 118, 0.3),
+            0 4px 12px rgba(0, 0, 0, 0.15);
+    }
+    50% {
+        box-shadow:
+            0 0 0 1px rgba(255, 72, 118, 0.2),
+            0 0 16px var(--cassie-pink-glow),
+            0 0 28px rgba(255, 72, 118, 0.4),
+            0 4px 16px rgba(0, 0, 0, 0.2);
+    }
+}
+
+.cassie-ghost-indicator:hover .cassie-tooltip {
+    animation: cassie-tooltip-glow 2s ease-in-out infinite;
+}
+
+/* Ensure tooltip doesn't get cut off */
+.cassie-ghost-indicator:hover {
+    overflow: visible !important;
+}
+
+/* Make parent table cell overflow visible when needed */
+td:has(.cassie-ghost-indicator:hover) {
+    overflow: visible !important;
+}
+
+/* Hidden state for ghosts (toggled with ALT/OPTION + C) */
+.cassie-ghost-indicator.cassie-hidden {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.3s ease, visibility 0.3s ease;
+}
+
+/* Fade out animation when hiding */
+@keyframes cassie-fade-out {
+    from {
+        opacity: 1;
+        transform: translateY(-50%) scale(1);
+    }
+    to {
+        opacity: 0;
+        transform: translateY(-50%) scale(0.8);
+    }
+}
+
+/* Fade in animation when showing */
+@keyframes cassie-fade-in {
+    from {
+        opacity: 0;
+        transform: translateY(-50%) scale(0.8);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(-50%) scale(1);
+    }
+}
