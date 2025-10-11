@@ -7,10 +7,13 @@
     const PENDO_PINK = '#FF4876';
     const TARGET_SELECTOR = 'td > [data-cy="edit-feature-rule"]';
     const FEATURES_PAGE_PATTERN = /^https:\/\/app\.pendo\.io\/s\/[^\/]+\/features\/[^\/]+/;
-    const TOOLTIP_TEXT = 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore.';
+    const SELECTOR_TEXT_PATH = '.pendo-editable-content__text span';
 
     // State for ghost visibility
     let ghostsVisible = true;
+
+    // Note: calculateSelectorStability() and getStabilityGrade() are provided by selectorStability.js
+    // which is loaded before this script in manifest.json
 
     // Cassie ghost SVG icon (no dots, just the ghost)
     const CASSIE_GHOST_SVG = `
@@ -64,19 +67,262 @@
     }
 
     /**
-     * Create tooltip element
+     * Extract CSS selector from the element's cell
      */
-    function createTooltip() {
+    function extractSelectorFromCell(editButton) {
+        try {
+            const parentTd = editButton.closest('td');
+            if (!parentTd) return null;
+
+            // Try editable version first (with pendo-editable-content__text)
+            let selectorSpan = parentTd.querySelector(SELECTOR_TEXT_PATH);
+
+            // If not found, try non-editable version (direct span child of edit button)
+            if (!selectorSpan) {
+                // The span is a direct child of the edit button div
+                selectorSpan = editButton.querySelector(':scope > span');
+            }
+
+            if (!selectorSpan) return null;
+
+            return selectorSpan.textContent.trim();
+        } catch (e) {
+            console.error('Cassie: Error extracting selector:', e);
+            return null;
+        }
+    }
+
+    /**
+     * Create tooltip element with selector evaluation
+     */
+    function createTooltip(selector) {
         const tooltip = document.createElement('div');
         tooltip.className = 'cassie-tooltip';
-        tooltip.textContent = TOOLTIP_TEXT;
+
+        if (!selector) {
+            tooltip.innerHTML = `
+                <div class="cassie-tooltip-header">
+                    <strong>No selector found</strong>
+                </div>
+                <div class="cassie-tooltip-body">
+                    Unable to extract CSS selector from this row.
+                </div>
+            `;
+            return tooltip;
+        }
+
+        const { score, details } = window.calculateSelectorStability(selector);
+        const grade = window.getStabilityGrade(score);
+
+        // Build the rules checklist - ALL rules, showing which apply
+        const rules = [
+            {
+                label: 'Data test attribute',
+                key: 'dataTestAttribute',
+                points: 50,
+                description: 'data-testid, data-cy, etc.',
+                penalty: false
+            },
+            {
+                label: 'Semantic data attribute',
+                key: 'semanticDataAttribute',
+                points: 30,
+                description: 'data-role, data-component, etc.',
+                penalty: false
+            },
+            {
+                label: 'ARIA attribute',
+                key: 'ariaAttribute',
+                points: 25,
+                description: 'aria-*, role',
+                penalty: false
+            },
+            {
+                label: 'Static ID',
+                key: 'staticId',
+                points: 25,
+                description: 'Non-generated ID',
+                penalty: false
+            },
+            {
+                label: 'Semantic class',
+                key: 'semanticClass',
+                points: 20,
+                description: 'Purpose-based classes',
+                penalty: false
+            },
+            {
+                label: 'Name attribute',
+                key: 'nameAttribute',
+                points: 15,
+                description: 'Form element names',
+                penalty: false
+            },
+            {
+                label: 'Semantic href',
+                key: 'semanticHref',
+                points: 15,
+                description: 'Meaningful href paths',
+                penalty: false
+            },
+            {
+                label: 'Deep selector',
+                key: 'deepSelector',
+                points: details.depthPenalty || 0,
+                description: `Depth: ${details.depth} levels`,
+                penalty: true
+            },
+            {
+                label: 'Dynamic class',
+                key: 'dynamicClass',
+                points: details.dynamicClassCount ? details.dynamicClassCount * 35 : 35,
+                description: 'CSS-in-JS or hash-based',
+                penalty: true
+            },
+            {
+                label: 'Positional selector',
+                key: 'positionalSelector',
+                points: details.positionalCount ? details.positionalCount * 30 : 30,
+                description: ':nth-child, :first-child, etc.',
+                penalty: true
+            },
+            {
+                label: 'Implementation class',
+                key: 'implementationClass',
+                points: 25,
+                description: 'Framework/utility classes',
+                penalty: true
+            },
+            {
+                label: 'Bare HTML element',
+                key: 'bareHtmlElement',
+                points: 25,
+                description: 'Tag-only selectors',
+                penalty: true
+            },
+            {
+                label: 'Unqualified generic tag',
+                key: 'unqualifiedGenericTag',
+                points: 20,
+                description: 'div, span without qualifiers',
+                penalty: true
+            },
+            {
+                label: 'Text content selector',
+                key: 'textContentSelector',
+                points: details.textContentCount ? details.textContentCount * 15 : 15,
+                description: ':contains()',
+                penalty: true
+            },
+            {
+                label: 'Adjacent combinator',
+                key: 'adjacentCombinator',
+                points: 15,
+                description: '+ or ~ combinators',
+                penalty: true
+            }
+        ];
+
+        // Sort rules: active rules first, then inactive
+        const sortedRules = rules.sort((a, b) => {
+            const aApplies = details[a.key] ? 1 : 0;
+            const bApplies = details[b.key] ? 1 : 0;
+            return bApplies - aApplies; // Active rules first
+        });
+
+        // Build HTML for ALL rules, showing which ones apply
+        const rulesHtml = sortedRules
+            .map(rule => {
+                const applies = details[rule.key];
+                const icon = applies ? (rule.penalty ? '❌' : '✅') : '○';
+                const pointsClass = applies ? (rule.penalty ? 'penalty' : 'bonus') : 'neutral';
+                const itemClass = applies ? 'cassie-rule-item' : 'cassie-rule-item cassie-rule-inactive';
+                const pointsDisplay = rule.points > 0 ? `${rule.penalty ? '-' : '+'}${rule.points}` : '—';
+
+                return `
+                    <div class="${itemClass}">
+                        <div class="cassie-rule-main">
+                            <span class="cassie-rule-icon">${icon}</span>
+                            <span class="cassie-rule-label">${rule.label}</span>
+                            <span class="cassie-rule-points ${pointsClass}">${pointsDisplay}</span>
+                        </div>
+                        <div class="cassie-rule-description">${rule.description}</div>
+                    </div>
+                `;
+            })
+            .join('');
+
+        tooltip.innerHTML = `
+            <div class="cassie-tooltip-header">
+                <div class="cassie-tooltip-score" style="background-color: ${grade.rgb};">
+                    <span class="cassie-score-indicator">${grade.color}</span>
+                    <span class="cassie-score-value">${score}</span>
+                </div>
+                <div class="cassie-tooltip-grade">${grade.label}</div>
+            </div>
+            <div class="cassie-tooltip-selector">
+                <code>${selector}</code>
+            </div>
+            <div class="cassie-tooltip-baseline">
+                Base score: <strong>50</strong>
+            </div>
+            <div class="cassie-tooltip-rules">
+                ${rulesHtml}
+            </div>
+        `;
+
         return tooltip;
+    }
+
+    /**
+     * Position tooltip near the ghost indicator
+     */
+    function positionTooltip(tooltip, ghostElement) {
+        const ghostRect = ghostElement.getBoundingClientRect();
+
+        // Temporarily show tooltip to measure it
+        const wasVisible = tooltip.classList.contains('cassie-tooltip-visible');
+        if (!wasVisible) {
+            tooltip.style.opacity = '0';
+            tooltip.style.visibility = 'visible';
+        }
+
+        const tooltipRect = tooltip.getBoundingClientRect();
+
+        // Position to the right of the ghost
+        let left = ghostRect.right + 15;
+        let top = ghostRect.top + (ghostRect.height / 2) - (tooltipRect.height / 2);
+
+        // Keep tooltip within viewport
+        const viewportWidth = window.innerWidth;
+        const viewportHeight = window.innerHeight;
+
+        // If tooltip goes off the right edge, position it to the left of the ghost
+        if (left + tooltipRect.width > viewportWidth - 20) {
+            left = ghostRect.left - tooltipRect.width - 15;
+        }
+
+        // Keep tooltip vertically in viewport
+        if (top < 20) {
+            top = 20;
+        } else if (top + tooltipRect.height > viewportHeight - 20) {
+            top = viewportHeight - tooltipRect.height - 20;
+        }
+
+        tooltip.style.left = `${left}px`;
+        tooltip.style.top = `${top}px`;
+
+        // Reset temporary visibility
+        if (!wasVisible) {
+            tooltip.style.opacity = '';
+            tooltip.style.visibility = '';
+        }
     }
 
     /**
      * Create a pulsing ghost indicator element
      */
-    function createGhostIndicator() {
+    function createGhostIndicator(editButton) {
         const container = document.createElement('div');
         container.className = 'cassie-ghost-indicator';
         container.innerHTML = CASSIE_GHOST_SVG;
@@ -93,9 +339,56 @@
             pointer-events: auto;
         `;
 
-        // Add tooltip
-        const tooltip = createTooltip();
-        container.appendChild(tooltip);
+        // Extract selector and create tooltip
+        const selector = extractSelectorFromCell(editButton);
+        const tooltip = createTooltip(selector);
+
+        // IMPORTANT: Append tooltip to body so it floats freely
+        document.body.appendChild(tooltip);
+
+        // Handle tooltip positioning and hover state
+        let isTooltipHovered = false;
+        let isGhostHovered = false;
+        let hideTimeout = null;
+
+        const showTooltip = () => {
+            if (hideTimeout) {
+                clearTimeout(hideTimeout);
+                hideTimeout = null;
+            }
+            positionTooltip(tooltip, container);
+            tooltip.classList.add('cassie-tooltip-visible');
+        };
+
+        const hideTooltip = () => {
+            hideTimeout = setTimeout(() => {
+                if (!isTooltipHovered && !isGhostHovered) {
+                    tooltip.classList.remove('cassie-tooltip-visible');
+                }
+            }, 100);
+        };
+
+        container.addEventListener('mouseenter', () => {
+            isGhostHovered = true;
+            showTooltip();
+        });
+
+        container.addEventListener('mouseleave', () => {
+            isGhostHovered = false;
+            hideTooltip();
+        });
+
+        tooltip.addEventListener('mouseenter', () => {
+            isTooltipHovered = true;
+        });
+
+        tooltip.addEventListener('mouseleave', () => {
+            isTooltipHovered = false;
+            hideTooltip();
+        });
+
+        // Cleanup: remove tooltip from body when ghost is removed
+        container._tooltip = tooltip;
 
         return container;
     }
@@ -123,8 +416,8 @@
                 parentTd.style.position = 'relative';
             }
 
-            // Add the ghost indicator
-            const ghost = createGhostIndicator();
+            // Add the ghost indicator with selector evaluation
+            const ghost = createGhostIndicator(element);
             parentTd.appendChild(ghost);
         });
     }
@@ -134,7 +427,13 @@
      */
     function removeGhostIndicators() {
         const ghosts = document.querySelectorAll('.cassie-ghost-indicator');
-        ghosts.forEach(ghost => ghost.remove());
+        ghosts.forEach(ghost => {
+            // Clean up tooltip from body
+            if (ghost._tooltip && ghost._tooltip.parentNode) {
+                ghost._tooltip.remove();
+            }
+            ghost.remove();
+        });
     }
 
     /**

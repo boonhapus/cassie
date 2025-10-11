@@ -65,16 +65,20 @@
 
 /* Tooltip styling */
 .cassie-tooltip {
-    position: absolute;
-    left: 100%;
-    top: 50%;
-    transform: translateY(-50%);
+    position: fixed;
+    left: auto;
+    top: auto;
+    transform: none;
     margin-left: 15px;
 
     /* Layout */
-    padding: 12px 16px;
-    min-width: 200px;
-    max-width: 300px;
+    padding: 0;
+    min-width: 400px;
+    max-width: 500px;
+    max-height: 80vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
 
     /* Typography */
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', sans-serif;
@@ -97,40 +101,199 @@
     /* Animation */
     opacity: 0;
     visibility: hidden;
-    transition: opacity 0.2s ease, visibility 0.2s ease, transform 0.2s ease;
+    transition: opacity 0.2s ease, visibility 0.2s ease;
     pointer-events: none;
-    z-index: 10001;
+    z-index: 2147483647; /* Maximum z-index value */
 }
 
-/* Tooltip arrow */
-.cassie-tooltip::before {
-    content: '';
-    position: absolute;
-    right: 100%;
-    top: 50%;
-    transform: translateY(-50%);
-
-    border: 8px solid transparent;
-    border-right-color: var(--cassie-pink);
+/* When tooltip is visible, enable pointer events */
+.cassie-tooltip.cassie-tooltip-visible {
+    pointer-events: auto;
 }
 
-.cassie-tooltip::after {
-    content: '';
-    position: absolute;
-    right: 100%;
-    top: 50%;
-    transform: translateY(-50%);
-    margin-right: -1px;
-
-    border: 6px solid transparent;
-    border-right-color: white;
+/* Tooltip header with score and grade */
+.cassie-tooltip-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    background: linear-gradient(135deg, rgba(255, 72, 118, 0.05), rgba(255, 72, 118, 0.02));
+    border-bottom: 1px solid rgba(255, 72, 118, 0.1);
+    border-radius: 6px 6px 0 0;
+    flex-shrink: 0;
 }
 
-/* Show tooltip on hover */
-.cassie-ghost-indicator:hover .cassie-tooltip {
-    opacity: 1;
-    visibility: visible;
-    transform: translateY(-50%) translateX(5px);
+.cassie-tooltip-score {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    border-radius: 16px;
+    color: white;
+    font-weight: 700;
+    font-size: 15px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+}
+
+.cassie-score-indicator {
+    font-size: 18px;
+    line-height: 1;
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.3));
+}
+
+.cassie-score-value {
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+}
+
+.cassie-tooltip-grade {
+    font-weight: 600;
+    font-size: 14px;
+    color: #1a202c;
+}
+
+/* Selector display */
+.cassie-tooltip-selector {
+    padding: 12px 16px;
+    background: #f7fafc;
+    border-bottom: 1px solid rgba(255, 72, 118, 0.1);
+    flex-shrink: 0;
+}
+
+/* Baseline score display */
+.cassie-tooltip-baseline {
+    padding: 10px 16px;
+    background: #fef3c7;
+    border-bottom: 1px solid rgba(255, 72, 118, 0.1);
+    font-size: 12px;
+    color: #78350f;
+    text-align: center;
+    flex-shrink: 0;
+}
+
+.cassie-tooltip-baseline strong {
+    font-weight: 700;
+    color: #92400e;
+}
+
+.cassie-tooltip-selector code {
+    display: block;
+    font-family: 'SF Mono', Monaco, 'Cascadia Code', 'Roboto Mono', Consolas, 'Courier New', monospace;
+    font-size: 11px;
+    line-height: 1.6;
+    color: #2d3748;
+    background: white;
+    padding: 8px 10px;
+    border-radius: 4px;
+    border: 1px solid #e2e8f0;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+    white-space: pre-wrap;
+    max-height: 120px;
+    overflow-y: auto;
+}
+
+/* Rules section */
+.cassie-tooltip-rules {
+    padding: 12px 16px;
+    overflow-y: auto;
+    flex: 1;
+    min-height: 0;
+}
+
+/* Individual rule item */
+.cassie-rule-item {
+    display: block;
+    padding: 6px 0;
+    margin-bottom: 4px;
+}
+
+/* Rule main row (icon, label, points) */
+.cassie-rule-main {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+/* Inactive rules (didn't apply) */
+.cassie-rule-item.cassie-rule-inactive {
+    opacity: 0.4;
+}
+
+.cassie-rule-item.cassie-rule-inactive .cassie-rule-label {
+    color: #64748b;
+}
+
+.cassie-rule-icon {
+    font-size: 12px;
+    flex-shrink: 0;
+}
+
+.cassie-rule-label {
+    flex: 1;
+    font-weight: 500;
+    font-size: 12px;
+    color: #2d3748;
+}
+
+.cassie-rule-points {
+    font-weight: 600;
+    font-size: 11px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    flex-shrink: 0;
+}
+
+.cassie-rule-points.bonus {
+    color: #047857;
+    background: #d1fae5;
+}
+
+.cassie-rule-points.penalty {
+    color: #b91c1c;
+    background: #fee2e2;
+}
+
+.cassie-rule-points.neutral {
+    color: #64748b;
+    background: #f1f5f9;
+}
+
+.cassie-rule-description {
+    font-size: 11px;
+    color: #64748b;
+    margin-left: 20px;
+    margin-top: 2px;
+    line-height: 1.4;
+}
+
+/* Scrollbar styling for rules section */
+.cassie-tooltip-rules::-webkit-scrollbar {
+    width: 6px;
+}
+
+.cassie-tooltip-rules::-webkit-scrollbar-track {
+    background: #f1f5f9;
+    border-radius: 3px;
+}
+
+.cassie-tooltip-rules::-webkit-scrollbar-thumb {
+    background: var(--cassie-pink);
+    border-radius: 3px;
+}
+
+.cassie-tooltip-rules::-webkit-scrollbar-thumb:hover {
+    background: #e63d67;
+}
+
+/* Tooltip arrow - disabled for fixed positioning */
+/* Future: Could add dynamic arrow based on tooltip position */
+
+/* Show tooltip when visible class is added */
+.cassie-tooltip.cassie-tooltip-visible {
+    opacity: 1 !important;
+    visibility: visible !important;
 }
 
 /* Tooltip glow animation on hover */

@@ -45,8 +45,9 @@
  * 2. Semantic data/ARIA attributes - Meaningful, accessibility-focused
  * 3. Stable IDs - Unique but can change with backend systems
  * 4. Semantic classes - Describe purpose but can be refactored
- * 5. Generic selectors - Highly coupled to DOM structure
- * 6. Positional/framework selectors - Break easily with UI changes
+ * 5. Form/link identifiers (name, semantic href) - Tied to functionality
+ * 6. Generic selectors - Highly coupled to DOM structure
+ * 7. Positional/framework selectors - Break easily with UI changes
  */
 
 // ====================================================
@@ -56,27 +57,30 @@
 /**
  * Get stability grade based on score
  * @param {number} score - Stability score (0-100)
- * @returns {object} Grade object with color, label, and level properties
+ * @returns {object} Grade object with color, label, level, and rgb properties
  */
-function getStabilityGrade(score) {
-  if (score >= 70) return { color: '🟢', label: 'Stable', level: 'green' };
-  if (score >= 40) return { color: '🟡', label: 'Moderate', level: 'yellow' };
-  return { color: '🔴', label: 'Fragile', level: 'red' };
+window.getStabilityGrade = function getStabilityGrade(score) {
+  if (score >= 85) return { color: '🟢', label: 'Very Stable', level: 'green', rgb: '#10b981' };
+  if (score >= 50) return { color: '🔵', label: 'Stable', level: 'blue', rgb: '#3b82f6' };
+  if (score >= 35) return { color: '🟡', label: 'Weak', level: 'yellow', rgb: '#f59e0b' };
+  if (score >= 15) return { color: '🟠', label: 'Fragile', level: 'orange', rgb: '#f97316' };
+  return { color: '🔴', label: 'Very Fragile', level: 'red', rgb: '#ef4444' };
 }
 
 
 /**
  * Calculate stability score for a CSS selector
  * @param {string} selector - CSS selector to evaluate
- * @returns {number} Stability score from 0-100 (higher = more stable)
+ * @returns {object} Object with score (0-100) and details object indicating which rules applied
  */
-function calculateSelectorStability(selector) {
+window.calculateSelectorStability = function calculateSelectorStability(selector) {
   if (!selector || typeof selector !== 'string') {
-    return 0;
+    return { score: 0, details: {} };
   }
 
-  // BASELINE
+  // BASELINE: Start at 50
   let score = 50;
+  const details = {};
 
   // =================================================
   // HIGH STABILITY INDICATORS (grant points)
@@ -84,68 +88,102 @@ function calculateSelectorStability(selector) {
 
   if (hasDataTestAttribute(selector)) {
     score += 50;
+    details.dataTestAttribute = true;
   }
-  
+
   if (hasSemanticDataAttribute(selector)) {
     score += 30;
+    details.semanticDataAttribute = true;
   }
-  
+
   if (hasStaticId(selector)) {
     score += 25;
+    details.staticId = true;
   }
-  
+
   if (hasSemanticClass(selector)) {
     score += 20;
+    details.semanticClass = true;
   }
-  
+
   if (hasAriaAttribute(selector)) {
     score += 25;
+    details.ariaAttribute = true;
   }
-  
+
   if (hasNameAttribute(selector)) {
     score += 15;
+    details.nameAttribute = true;
   }
-  
-  // =================================================
-  // LOW STABILITY INDICATORS (penalities)
-  // =================================================
-  
-  const depth = getSelectorDepth(selector);
 
-  if (depth > 3) {
-    score -= (depth - 3) * 8;
+  if (hasSemanticHref(selector)) {
+    score += 15;
+    details.semanticHref = true;
   }
-  
-  if (hasPositionalSelector(selector)) {
-    score -= 30;
+
+  // =================================================
+  // LOW STABILITY INDICATORS (penalties)
+  // =================================================
+
+  // Depth penalty - only penalize beyond depth of 2
+  const depth = getSelectorDepth(selector);
+  details.depth = depth;
+  if (depth > 2) {
+    const depthPenalty = (depth - 2) * 8;
+    score -= depthPenalty;
+    details.deepSelector = true;
+    details.depthPenalty = depthPenalty;
   }
-  
+
+  // Count positional selectors (MULTI-COUNT: each instance is fragile)
+  const positionalCount = countPositionalSelectors(selector);
+  if (positionalCount > 0) {
+    score -= positionalCount * 30;
+    details.positionalSelector = true;
+    details.positionalCount = positionalCount;
+  }
+
+  // Count dynamic classes (MULTI-COUNT: each instance is fragile)
+  const dynamicClassCount = countDynamicClasses(selector);
+  if (dynamicClassCount > 0) {
+    score -= dynamicClassCount * 35;
+    details.dynamicClass = true;
+    details.dynamicClassCount = dynamicClassCount;
+  }
+
+  // Count text content selectors (MULTI-COUNT: each instance is fragile)
+  const textContentCount = countTextContentSelectors(selector);
+  if (textContentCount > 0) {
+    score -= textContentCount * 15;
+    details.textContentSelector = true;
+    details.textContentCount = textContentCount;
+  }
+
+  // Single-count penalties (these are not multi-counted)
   if (hasUnqualifiedGenericTag(selector)) {
     score -= 20;
+    details.unqualifiedGenericTag = true;
   }
-  
-  if (hasDynamicClass(selector)) {
-    score -= 35;
-  }
-  
+
   if (hasImplementationClass(selector)) {
     score -= 25;
+    details.implementationClass = true;
   }
-  
-  if (hasTextContentSelector(selector)) {
-    score -= 20;
-  }
-  
+
   if (hasAdjacentCombinator(selector)) {
     score -= 15;
+    details.adjacentCombinator = true;
   }
 
   if (isBareHtmlElement(selector)) {
     score -= 25;
+    details.bareHtmlElement = true;
   }
 
   // Clamp to 0-100 range
-  return Math.max(0, Math.min(100, score));
+  score = Math.max(0, Math.min(100, score));
+
+  return { score, details };
 }
 
 // ====================================================
@@ -162,12 +200,33 @@ function hasDataTestAttribute(selector) {
 }
 
 /**
- * Check if selector contains semantic data attributes
+ * Check if selector contains semantic data attributes or custom attributes
  * @param {string} selector - CSS selector to check
- * @returns {boolean} True if selector has data-role, data-component, etc.
+ * @returns {boolean} True if selector has data-* (non-test) or custom attributes
  */
 function hasSemanticDataAttribute(selector) {
-  return /\[data-(role|component|action|state|id)/i.test(selector);
+  // Match any data-* attribute that is NOT a test attribute
+  const hasNonTestDataAttr = /\[data-(?!test|cy|testid|qa|automation)[a-z]/i.test(selector);
+
+  // Match custom attributes (non-standard HTML attributes)
+  // Standard attributes to exclude: id, class, style, href, src, alt, title, type, name, value, placeholder, disabled, readonly, required, checked, selected, for, action, method, target, rel, etc.
+  const standardAttrs = /\[(id|class|style|href|src|alt|title|type|name|value|placeholder|disabled|readonly|required|checked|selected|for|action|method|target|rel|width|height|size|maxlength|minlength|min|max|step|pattern|accept|multiple|autocomplete|autofocus|enctype|novalidate|formaction|formenctype|formmethod|formnovalidate|formtarget|download|hreflang|media|ping|referrerpolicy|charset|content|http-equiv|lang|dir|tabindex|accesskey|contenteditable|draggable|dropzone|hidden|spellcheck|translate|role|aria-[a-z])/i;
+
+  // Find all attribute selectors
+  const attrMatches = selector.match(/\[([a-z][a-z0-9-]*)/gi);
+  if (attrMatches) {
+    for (const attr of attrMatches) {
+      // Extract just the attribute name
+      const attrName = attr.substring(1); // Remove leading [
+
+      // If it's not a standard attribute and not data-*, it's a custom attribute
+      if (!standardAttrs.test(`[${attrName}`) && !/^data-/i.test(attrName)) {
+        return true;
+      }
+    }
+  }
+
+  return hasNonTestDataAttr;
 }
 
 /**
@@ -176,11 +235,22 @@ function hasSemanticDataAttribute(selector) {
  * @returns {boolean} True if selector has a non-numeric, stable ID
  */
 function hasStaticId(selector) {
-  const idMatch = selector.match(/#([a-zA-Z][\w-]*)/);
-  if (!idMatch) return false;
+  // Check for #id format
+  const hashIdMatch = selector.match(/#([a-zA-Z][\w-]*)/);
+  if (hashIdMatch) {
+    const idValue = hashIdMatch[1];
+    return !/^\d+$/.test(idValue) && !/-\d{6,}$/.test(idValue);
+  }
 
-  const idValue = idMatch[1];
-  return !/^\d+$/.test(idValue) && !/-\d{6,}$/.test(idValue);
+  // Check for [id="..."] or [id^="..."] or [id*="..."] format
+  const attrIdMatch = selector.match(/\[id[\^*$]?=["']([^"']+)["']\]/);
+  if (attrIdMatch) {
+    const idValue = attrIdMatch[1];
+    // Consider it stable if it starts with a letter and doesn't look generated
+    return /^[a-zA-Z]/.test(idValue) && !/^\d+$/.test(idValue) && !/-\d{6,}$/.test(idValue);
+  }
+
+  return false;
 }
 
 /**
@@ -220,14 +290,61 @@ function hasNameAttribute(selector) {
 }
 
 /**
+ * Check if selector contains a semantic href attribute
+ * @param {string} selector - CSS selector to check
+ * @returns {boolean} True if selector has a meaningful, non-dynamic href
+ */
+function hasSemanticHref(selector) {
+  // Match href attribute selectors
+  const hrefMatch = selector.match(/\[href[\^*$]?=["']([^"']+)["']\]/);
+  if (!hrefMatch) return false;
+
+  const hrefValue = hrefMatch[1];
+
+  // Exclude hash-only anchors (e.g., #section1)
+  if (/^#/.test(hrefValue)) return false;
+
+  // Exclude external URLs (http://, https://, //)
+  if (/^(https?:)?\/\//.test(hrefValue)) return false;
+
+  // Exclude dynamic paths with UUIDs or long numeric IDs
+  if (/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}/.test(hrefValue)) return false;
+  if (/\/\d{6,}/.test(hrefValue)) return false;
+
+  // Include absolute paths starting with / that contain meaningful segments
+  if (/^\/[a-z]/i.test(hrefValue)) return true;
+
+  // Include relative paths with meaningful names
+  if (/^[a-z][a-z0-9_-]*\//i.test(hrefValue)) return true;
+
+  return false;
+}
+
+/**
  * Calculate depth of selector by counting combinators
  * @param {string} selector - CSS selector to check
  * @returns {number} Number of selector levels (depth)
  */
 function getSelectorDepth(selector) {
-  const cleaned = selector.replace(/\[[^\]]+\]/g, '');
+  // Remove attribute selectors to avoid counting spaces inside them
+  let cleaned = selector.replace(/\[[^\]]+\]/g, '');
+
+  // Remove pseudo-selectors with arguments to avoid counting spaces inside them
+  cleaned = cleaned.replace(/:[a-z-]+\([^)]*\)/gi, ':pseudo');
+
+  // Now count combinators: >, +, ~, or descendant (space)
   const combinators = cleaned.match(/\s*[>+~]\s*|\s+/g) || [];
   return combinators.length + 1;
+}
+
+/**
+ * Count positional pseudo-selectors in the selector
+ * @param {string} selector - CSS selector to check
+ * @returns {number} Number of positional selectors found
+ */
+function countPositionalSelectors(selector) {
+  const matches = selector.match(/:nth-[^(\s]*(\([^)]*\))?|:first-[^\s>+~]*|:last-[^\s>+~]*|:only-[^\s>+~]*/gi);
+  return matches ? matches.length : 0;
 }
 
 /**
@@ -236,7 +353,28 @@ function getSelectorDepth(selector) {
  * @returns {boolean} True if selector has :nth-child, :first-child, etc.
  */
 function hasPositionalSelector(selector) {
-  return /:nth-|:first-|:last-|:only-/i.test(selector);
+  return countPositionalSelectors(selector) > 0;
+}
+
+/**
+ * Count unqualified generic tags in the selector
+ * @param {string} selector - CSS selector to check
+ * @returns {number} Number of unqualified generic tags found
+ */
+function countUnqualifiedGenericTags(selector) {
+  const components = selector.split(/\s*[>+~]\s*|\s+/);
+  const genericTags = ['div', 'span', 'section', 'article'];
+  let count = 0;
+
+  for (const component of components) {
+    const trimmed = component.trim().toLowerCase();
+    // Check if it's a bare generic tag without qualifiers
+    if (genericTags.includes(trimmed) && !/[#.\[:]/g.test(component)) {
+      count++;
+    }
+  }
+
+  return count;
 }
 
 /**
@@ -245,8 +383,17 @@ function hasPositionalSelector(selector) {
  * @returns {boolean} True if selector starts with bare div, span, etc.
  */
 function hasUnqualifiedGenericTag(selector) {
-  const genericTags = /^(div|span|section|article)(?:\s|$|[>+~])/i;
-  return genericTags.test(selector.trim());
+  return countUnqualifiedGenericTags(selector) > 0;
+}
+
+/**
+ * Count dynamically generated class names in the selector
+ * @param {string} selector - CSS selector to check
+ * @returns {number} Number of dynamic classes found
+ */
+function countDynamicClasses(selector) {
+  const matches = selector.match(/\.[a-z]+-[a-f0-9]{6,}|\.css-[a-z0-9]+/gi);
+  return matches ? matches.length : 0;
 }
 
 /**
@@ -255,7 +402,30 @@ function hasUnqualifiedGenericTag(selector) {
  * @returns {boolean} True if selector has CSS-in-JS or hash-based classes
  */
 function hasDynamicClass(selector) {
-  return /\.[a-z]+-[a-f0-9]{6,}|\.css-[a-z0-9]+/i.test(selector);
+  return countDynamicClasses(selector) > 0;
+}
+
+/**
+ * Count framework/utility classes in the selector
+ * @param {string} selector - CSS selector to check
+ * @returns {number} Number of implementation classes found
+ */
+function countImplementationClasses(selector) {
+  const frameworkPatterns = [
+    /\.(col|row|container|grid)-[^\s>+~]*/gi,
+    /\.(flex|block|inline|hidden|visible)-[^\s>+~]*/gi,
+    /\.(m|p|mt|mb|ml|mr|pt|pb)-\d[^\s>+~]*/gi,
+    /\.(text|bg|border|rounded)-[^\s>+~]*/gi,
+    /\.(w|h)-\d[^\s>+~]*|\.w-full|\.h-full/gi
+  ];
+
+  let count = 0;
+  for (const pattern of frameworkPatterns) {
+    const matches = selector.match(pattern);
+    if (matches) count += matches.length;
+  }
+
+  return count;
 }
 
 /**
@@ -264,15 +434,17 @@ function hasDynamicClass(selector) {
  * @returns {boolean} True if selector has Bootstrap, Tailwind, etc. classes
  */
 function hasImplementationClass(selector) {
-  const frameworkPatterns = [
-    /\.(col|row|container|grid)-/i,
-    /\.(flex|block|inline|hidden|visible)-/i,
-    /\.(m|p|mt|mb|ml|mr|pt|pb)-\d/i,
-    /\.(text|bg|border|rounded)-/i,
-    /\.(w|h)-\d|\.w-full|\.h-full/i
-  ];
+  return countImplementationClasses(selector) > 0;
+}
 
-  return frameworkPatterns.some(pattern => pattern.test(selector));
+/**
+ * Count text content pseudo-selectors in the selector
+ * @param {string} selector - CSS selector to check
+ * @returns {number} Number of text content selectors found
+ */
+function countTextContentSelectors(selector) {
+  const matches = selector.match(/:contains\([^)]*\)/gi);
+  return matches ? matches.length : 0;
 }
 
 /**
@@ -281,7 +453,17 @@ function hasImplementationClass(selector) {
  * @returns {boolean} True if selector has :contains()
  */
 function hasTextContentSelector(selector) {
-  return /:contains\(/i.test(selector);
+  return countTextContentSelectors(selector) > 0;
+}
+
+/**
+ * Count adjacent sibling combinators in the selector
+ * @param {string} selector - CSS selector to check
+ * @returns {number} Number of adjacent combinators found
+ */
+function countAdjacentCombinators(selector) {
+  const matches = selector.match(/[+~]/g);
+  return matches ? matches.length : 0;
 }
 
 /**
@@ -290,7 +472,54 @@ function hasTextContentSelector(selector) {
  * @returns {boolean} True if selector has + or ~ combinators
  */
 function hasAdjacentCombinator(selector) {
-  return /[+~]/.test(selector);
+  return countAdjacentCombinators(selector) > 0;
+}
+
+/**
+ * Count bare HTML elements in the selector
+ * @param {string} selector - CSS selector to check
+ * @returns {number} Number of bare HTML elements found
+ */
+function countBareHtmlElements(selector) {
+  const components = selector.split(/\s*[>+~]\s*|\s+/);
+
+  // COMMON HTML ELEMENTS (not exhaustive, but covers most common cases)
+  const htmlElements = [
+    // Layout & Structure
+    'div', 'section', 'header', 'footer', 'nav', 'main', 'article', 'aside',
+
+    // Text & Content
+    'p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'span', 'a',
+
+    // Media
+    'img', 'svg', 'video', 'audio', 'picture', 'canvas',
+
+    // Forms
+    'form', 'input', 'button', 'label', 'select', 'textarea',
+
+    // Lists
+    'ul', 'ol', 'li',
+
+    // Grouping
+    'figure', 'figcaption',
+
+    // Tables
+    'table', 'thead', 'tbody', 'tr', 'th', 'td',
+
+    // Interactive
+    'dialog', 'iframe'
+  ];
+
+  let count = 0;
+  for (const component of components) {
+    const trimmed = component.trim();
+    // Check if component is ONLY a tag name with no qualifiers (no #, ., [, :)
+    if (htmlElements.includes(trimmed.toLowerCase()) && !/[#.\[:]/g.test(trimmed)) {
+      count++;
+    }
+  }
+
+  return count;
 }
 
 /**
@@ -299,38 +528,5 @@ function hasAdjacentCombinator(selector) {
  * @returns {boolean} True if selector contains components that are only tag names
  */
 function isBareHtmlElement(selector) {
-  const components = selector.split(/\s*[>+~]\s*|\s+/);
-
-  // COMMON HTML ELEMENTS (not exhaustive, but covers most common cases)
-  const htmlElements = [
-    // Layout & Structure
-    'div', 'section', 'header', 'footer', 'nav', 'main', 'article', 'aside',
-    
-    // Text & Content
-    'p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'span', 'a',
-    
-    // Media
-    'img', 'svg', 'video', 'audio', 'picture', 'canvas',
-    
-    // Forms
-    'form', 'input', 'button', 'label', 'select', 'textarea',
-    
-    // Lists
-    'ul', 'ol', 'li',
-    
-    // Grouping
-    'figure', 'figcaption',
-    
-    // Tables
-    'table', 'thead', 'tbody', 'tr', 'th', 'td',
-    
-    // Interactive
-    'dialog', 'iframe'
-  ];
-
-  return components.some(component => {
-    const trimmed = component.trim();
-    // Check if component is ONLY a tag name with no qualifiers (no #, ., [, :)
-    return htmlElements.includes(trimmed.toLowerCase()) && !/[#.\[:]/g.test(trimmed);
-  });
+  return countBareHtmlElements(selector) > 0;
 }
