@@ -12,11 +12,10 @@ PROJECT_ROOT = Path(__file__).parent.parent
 SRC_DIR = PROJECT_ROOT / "src"
 DIST_DIR = PROJECT_ROOT / "dist"
 
-# File patterns to automatically copy from src to dist
+# File patterns to automatically copy from src root to dist
 FILE_PATTERNS = [
-    "*.js",
-    "*.css",
     "*.html",
+    "*.js",
 ]
 
 # Files to exclude from automatic copying
@@ -25,9 +24,12 @@ EXCLUDE_FILES = [
     "chrome.manifest.json",   # Not needed for Firefox
 ]
 
-# Directories to copy from src to dist
+# Directories to copy recursively from src to dist
 DIRS_TO_COPY = [
     "vendor",
+    "core",
+    "plugins",
+    "icons",
 ]
 
 # Manifest file mapping (rename during copy)

@@ -5,7 +5,8 @@
     "description": "Firefox extension for Pendo with page overlay capabilities",
     "permissions": [
         "activeTab",
-        "scripting"
+        "scripting",
+        "storage"
     ],
     "host_permissions": [
         "*://*.pendo.io/*",
@@ -20,11 +21,14 @@
             "js": [
                 "vendor/browser-polyfill.min.js",
                 "vendor/sizzle.min.js",
-                "selectorStability.js",
-                "content.js"
+                "core/plugin-loader.js",
+                "plugins/grade-feature-rule/selector-stability.js",
+                "plugins/grade-feature-rule/plugin.js",
+                "plugins/grade-feature-rule/manifest.js",
+                "core/content-loader.js"
             ],
             "css": [
-                "content.css"
+                "plugins/grade-feature-rule/styles.css"
             ],
             "run_at": "document_idle"
         }
@@ -44,18 +48,6 @@
         }
     ],
     "action": {
-        "default_popup": "popup.html",
-        "default_icon": {
-            "16": "icons/icon-16.png",
-            "32": "icons/icon-32.png",
-            "48": "icons/icon-48.png",
-            "128": "icons/icon-128.png"
-        }
-    },
-    "icons": {
-        "16": "icons/icon-16.png",
-        "32": "icons/icon-32.png",
-        "48": "icons/icon-48.png",
-        "128": "icons/icon-128.png"
+        "default_popup": "popup.html"
     }
 }
