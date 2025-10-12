@@ -73,8 +73,7 @@
 
     /* Layout */
     padding: 0;
-    min-width: 400px;
-    max-width: 500px;
+    width: 450px;
     max-height: 80vh;
     overflow: hidden;
     display: flex;
@@ -159,6 +158,60 @@
     background: #f7fafc;
     border-bottom: 1px solid rgba(255, 72, 118, 0.1);
     flex-shrink: 0;
+    position: relative;
+}
+
+.cassie-selector-container {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+.cassie-copy-button {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    background: white;
+    border: 1px solid #cbd5e0;
+    border-radius: 4px;
+    width: 28px;
+    height: 28px;
+    cursor: pointer;
+    font-size: 14px;
+    color: #4a5568;
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1;
+    line-height: 1;
+}
+
+.cassie-copy-button:hover {
+    background: var(--cassie-pink);
+    color: white;
+    border-color: var(--cassie-pink);
+    box-shadow: 0 2px 4px rgba(255, 72, 118, 0.3);
+}
+
+.cassie-copy-button:active {
+    transform: scale(0.95);
+}
+
+.cassie-copy-button.copied {
+    background: #10b981;
+    color: white;
+    border-color: #10b981;
+}
+
+.cassie-copy-icon {
+    font-size: 14px;
+    line-height: 1;
+}
+
+.cassie-copy-text {
+    display: none;
 }
 
 /* Baseline score display */
@@ -184,7 +237,7 @@
     line-height: 1.6;
     color: #2d3748;
     background: white;
-    padding: 8px 10px;
+    padding: 8px 32px 8px 10px;
     border-radius: 4px;
     border: 1px solid #e2e8f0;
     word-wrap: break-word;

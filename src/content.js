@@ -261,7 +261,13 @@
                 <div class="cassie-tooltip-grade">${grade.label}</div>
             </div>
             <div class="cassie-tooltip-selector">
-                <code>${selector}</code>
+                <div class="cassie-selector-container">
+                    <code>${selector}</code>
+                    <button class="cassie-copy-button" title="Copy selector">
+                        <span class="cassie-copy-icon">📋</span>
+                        <span class="cassie-copy-text">Copy</span>
+                    </button>
+                </div>
             </div>
             <div class="cassie-tooltip-baseline">
                 Base score: <strong>50</strong>
@@ -270,6 +276,32 @@
                 ${rulesHtml}
             </div>
         `;
+
+        // Add copy button functionality
+        const copyButton = tooltip.querySelector('.cassie-copy-button');
+        copyButton.addEventListener('click', (e) => {
+            e.stopPropagation();
+            navigator.clipboard.writeText(selector).then(() => {
+                const copyText = copyButton.querySelector('.cassie-copy-text');
+                const copyIcon = copyButton.querySelector('.cassie-copy-icon');
+                const originalText = copyText.textContent;
+                const originalIcon = copyIcon.textContent;
+
+                // Update button to show success
+                copyButton.classList.add('copied');
+                copyText.textContent = 'Copied!';
+                copyIcon.textContent = '✓';
+
+                // Reset after 2 seconds
+                setTimeout(() => {
+                    copyButton.classList.remove('copied');
+                    copyText.textContent = originalText;
+                    copyIcon.textContent = originalIcon;
+                }, 2000);
+            }).catch(err => {
+                console.error('Cassie: Failed to copy selector:', err);
+            });
+        });
 
         return tooltip;
     }
