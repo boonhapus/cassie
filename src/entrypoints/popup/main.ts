@@ -4,36 +4,19 @@
  * Manages plugin enable/disable toggles with localStorage persistence
  */
 
+import { storage } from 'wxt/storage';
 import './style.css';
 import { browser } from 'wxt/browser';
+import { escapeHtml } from '../../core/utils';
 
 const STORAGE_KEY_PREFIX = 'cassie_plugin_enabled_';
 
-interface PluginInfo {
+interface PluginMetadata {
   id: string;
   name: string;
   version: string;
-  description: string;
-  author: string;
+  description?: string;
 }
-
-/**
- * Get plugin manifests from content scripts
- * Since we can't directly access the registry from the popup,
- * we'll hardcode the plugin list here. In a more advanced setup,
- * this could be stored in extension storage.
- */
-const PLUGINS: PluginInfo[] = [
-  {
-    id: 'grade-feature-rule',
-    name: 'Grade Feature Rules',
-    version: '1.0.0',
-    description:
-      'Analyzes Pendo Feature rules for stability. Strong CSS selectors guard Pendo data against application changes.',
-    author: 'Cassie Team',
-  },
-  // Add more plugins here as they are created
-];
 
 /**
  * Get plugin enabled state from chrome.storage
@@ -69,7 +52,7 @@ async function setPluginEnabled(pluginId: string, enabled: boolean): Promise<voi
  * @param plugin - Plugin manifest
  * @returns Plugin card element
  */
-async function createPluginCard(plugin: PluginInfo): Promise<HTMLDivElement> {
+async function createPluginCard(plugin: PluginMetadata): Promise<HTMLDivElement> {
   const enabled = await getPluginEnabled(plugin.id);
 
   const card = document.createElement('div');
@@ -88,7 +71,7 @@ async function createPluginCard(plugin: PluginInfo): Promise<HTMLDivElement> {
       </label>
     </div>
     <div class="plugin-description">
-      ${escapeHtml(plugin.description)}
+      ${escapeHtml(plugin.description || '')}
     </div>
     <div class="plugin-status ${enabled ? 'enabled' : 'disabled'}">
       ${enabled ? 'Enabled' : 'Disabled'}
@@ -167,34 +150,20 @@ function showReloadNotification(): void {
 }
 
 /**
- * Escape HTML to prevent XSS
- * @param text - Text to escape
- * @returns Escaped text
- */
-function escapeHtml(text: string): string {
-  const div = document.createElement('div');
-  div.textContent = text;
-  return div.innerHTML;
-}
-
-/**
  * Render all plugins
  */
 async function renderPlugins(): Promise<void> {
-  console.log('Cassie: renderPlugins called');
   const loadingEl = document.getElementById('loading');
   const listEl = document.getElementById('plugin-list');
 
-  console.log('Cassie: loadingEl:', loadingEl);
-  console.log('Cassie: listEl:', listEl);
-  console.log('Cassie: PLUGINS:', PLUGINS);
+  const plugins = await storage.getItem<PluginMetadata[]>('local:plugin-metadata');
 
   // Hide loading
   if (loadingEl) {
     loadingEl.style.display = 'none';
   }
 
-  if (PLUGINS.length === 0) {
+  if (!plugins || plugins.length === 0) {
     console.log('Cassie: No plugins found');
     return;
   }
@@ -202,17 +171,14 @@ async function renderPlugins(): Promise<void> {
   // Show plugin list
   if (listEl) {
     listEl.style.display = 'flex';
-    console.log('Cassie: Plugin list displayed');
 
     // Create plugin cards (wait for all async calls)
-    for (const plugin of PLUGINS) {
+    for (const plugin of plugins) {
       console.log('Cassie: Creating card for plugin:', plugin.id);
       const card = await createPluginCard(plugin);
       listEl.appendChild(card);
-      console.log('Cassie: Card appended for plugin:', plugin.id);
     }
   }
-  console.log('Cassie: renderPlugins complete');
 }
 
 /**

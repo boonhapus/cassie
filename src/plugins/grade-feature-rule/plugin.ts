@@ -6,9 +6,9 @@
  */
 
 import { BasePlugin, PluginContext } from '../../core/plugin-loader';
+import { escapeHtml } from '../../core/utils';
 import { calculateSelectorStability, getStabilityGrade, StabilityDetails, StabilityGrade } from './selector-stability';
 
-const PENDO_PINK = '#FF4876';
 const TARGET_SELECTOR = 'td > [data-cy="edit-feature-rule"]';
 const FEATURES_PAGE_PATTERN = /^https:\/\/app\.pendo\.io\/s\/[^\/]+\/features\/[^\/]+/;
 const SELECTOR_TEXT_PATH = '.pendo-editable-content__text span';
@@ -261,18 +261,6 @@ export class GradeFeatureRulePlugin extends BasePlugin {
     container.className = 'cassie-ghost-indicator';
     container.innerHTML = this.getGhostSvg();
 
-    container.style.cssText = `
-      position: absolute;
-      width: 20px;
-      height: 24px;
-      left: -30px;
-      top: 50%;
-      transform: translateY(-50%);
-      z-index: 10000;
-      cursor: help;
-      pointer-events: auto;
-    `;
-
     // Extract selector and create tooltip
     const selector = this.extractSelectorFromCell(editButton);
     const tooltip = this.createTooltip(selector);
@@ -295,7 +283,6 @@ export class GradeFeatureRulePlugin extends BasePlugin {
   private getGhostSvg(): string {
     return `
       <svg width="20" height="24" viewBox="0 0 100 120" xmlns="http://www.w3.org/2000/svg">
-        <!-- Ghost body -->
         <path d="M 50 10
                  C 25 10, 10 25, 10 50
                  L 10 100
@@ -310,26 +297,23 @@ export class GradeFeatureRulePlugin extends BasePlugin {
                  L 90 50
                  C 90 25, 75 10, 50 10 Z"
               fill="rgba(255, 72, 118, 0.15)"
-              stroke="${PENDO_PINK}"
+              stroke="var(--cassie-primary)"
               stroke-width="4"
               stroke-linecap="round"
               stroke-linejoin="round"/>
 
-        <!-- Eyes -->
-        <circle cx="35" cy="45" r="5" fill="${PENDO_PINK}"/>
-        <circle cx="65" cy="45" r="5" fill="${PENDO_PINK}"/>
+        <circle cx="35" cy="45" r="5" fill="var(--cassie-primary)"/>
+        <circle cx="65" cy="45" r="5" fill="var(--cassie-primary)"/>
 
-        <!-- Mouth -->
         <path d="M 40 65 Q 50 72, 60 65"
               fill="none"
-              stroke="${PENDO_PINK}"
+              stroke="var(--cassie-primary)"
               stroke-width="3"
               stroke-linecap="round"/>
 
-        <!-- Highlight -->
         <path d="M 30 20 C 35 18, 45 17, 50 18"
               fill="none"
-              stroke="${PENDO_PINK}"
+              stroke="var(--cassie-primary)"
               stroke-width="3"
               stroke-linecap="round"
               opacity="0.6"/>
@@ -399,7 +383,7 @@ export class GradeFeatureRulePlugin extends BasePlugin {
     selector: string,
     score: number,
     grade: StabilityGrade,
-    details: StabilityDetails
+    details: StabilityDetails,
   ): string {
     const rules = this.getRulesList(details);
     const sortedRules = this.sortRules(rules, details);
@@ -407,7 +391,7 @@ export class GradeFeatureRulePlugin extends BasePlugin {
 
     return `
       <div class="cassie-tooltip-header">
-        <div class="cassie-tooltip-score" style="background-color: ${grade.rgb};">
+        <div class="cassie-tooltip-score" style="--cassie-score-bg: ${grade.rgb};">
           <span class="cassie-score-indicator">${grade.color}</span>
           <span class="cassie-score-value">${score}</span>
         </div>
@@ -415,7 +399,7 @@ export class GradeFeatureRulePlugin extends BasePlugin {
       </div>
       <div class="cassie-tooltip-selector">
         <div class="cassie-selector-container">
-          <code>${this.escapeHtml(selector)}</code>
+          <code>${escapeHtml(selector)}</code>
           <button class="cassie-copy-button" title="Copy selector">
             <span class="cassie-copy-icon">📋</span>
             <span class="cassie-copy-text">Copy</span>
@@ -593,26 +577,29 @@ export class GradeFeatureRulePlugin extends BasePlugin {
 
     copyButton.addEventListener('click', (e) => {
       e.stopPropagation();
-      navigator.clipboard.writeText(selector).then(() => {
-        const copyText = copyButton.querySelector('.cassie-copy-text');
-        const copyIcon = copyButton.querySelector('.cassie-copy-icon');
-        if (!copyText || !copyIcon) return;
+      navigator.clipboard
+        .writeText(selector)
+        .then(() => {
+          const copyText = copyButton.querySelector('.cassie-copy-text');
+          const copyIcon = copyButton.querySelector('.cassie-copy-icon');
+          if (!copyText || !copyIcon) return;
 
-        const originalText = copyText.textContent;
-        const originalIcon = copyIcon.textContent;
+          const originalText = copyText.textContent;
+          const originalIcon = copyIcon.textContent;
 
-        copyButton.classList.add('copied');
-        copyText.textContent = 'Copied!';
-        copyIcon.textContent = '✓';
+          copyButton.classList.add('copied');
+          copyText.textContent = 'Copied!';
+          copyIcon.textContent = '✓';
 
-        setTimeout(() => {
-          copyButton.classList.remove('copied');
-          copyText.textContent = originalText;
-          copyIcon.textContent = originalIcon;
-        }, 2000);
-      }).catch((err) => {
-        this.logger.error('Failed to copy selector:', err);
-      });
+          setTimeout(() => {
+            copyButton.classList.remove('copied');
+            copyText.textContent = originalText;
+            copyIcon.textContent = originalIcon;
+          }, 2000);
+        })
+        .catch((err) => {
+          this.logger.error('Failed to copy selector:', err);
+        });
     });
   }
 
@@ -704,14 +691,5 @@ export class GradeFeatureRulePlugin extends BasePlugin {
       tooltip.style.opacity = '';
       tooltip.style.visibility = '';
     }
-  }
-
-  /**
-   * Escape HTML for safe display
-   */
-  private escapeHtml(text: string): string {
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
   }
 }

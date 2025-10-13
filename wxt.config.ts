@@ -17,4 +17,8 @@ export default defineConfig({
     disabled: false,
     startUrls: ['https://app.pendo.io'],
   },
+
+  background: {
+    persistent: false,
+  },
 });

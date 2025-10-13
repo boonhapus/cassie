@@ -131,14 +131,14 @@ export function calculateSelectorStability(selector: string): StabilityResult {
     details.staticId = true;
   }
 
-  if (hasSemanticClass(selector)) {
-    score += 20;
-    details.semanticClass = true;
-  }
-
   if (hasAriaAttribute(selector)) {
     score += 25;
     details.ariaAttribute = true;
+  }
+  
+  if (hasSemanticClass(selector)) {
+    score += 20;
+    details.semanticClass = true;
   }
 
   if (hasNameAttribute(selector)) {
@@ -190,25 +190,25 @@ export function calculateSelectorStability(selector: string): StabilityResult {
   }
 
   // Single-count penalties (these are not multi-counted)
-  if (hasUnqualifiedGenericTag(selector)) {
-    score -= 20;
-    details.unqualifiedGenericTag = true;
-  }
-
   if (hasImplementationClass(selector)) {
     score -= 25;
     details.implementationClass = true;
   }
-
-  if (hasAdjacentCombinator(selector)) {
-    score -= 15;
-    details.adjacentCombinator = true;
-  }
-
+  
   if (isBareHtmlElement(selector)) {
     score -= 25;
     details.bareHtmlElement = true;
   }
+
+  if (hasUnqualifiedGenericTag(selector)) {
+    score -= 20;
+    details.unqualifiedGenericTag = true;
+  }      
+  
+  if (hasAdjacentCombinator(selector)) {
+    score -= 15;
+    details.adjacentCombinator = true;
+  }  
 
   // Clamp to 0-100 range
   score = Math.max(0, Math.min(100, score));
