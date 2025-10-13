@@ -261,18 +261,6 @@ export class GradeFeatureRulePlugin extends BasePlugin {
     container.className = 'cassie-ghost-indicator';
     container.innerHTML = this.getGhostSvg();
 
-    container.style.cssText = `
-      position: absolute;
-      width: 20px;
-      height: 24px;
-      left: -30px;
-      top: 50%;
-      transform: translateY(-50%);
-      z-index: 10000;
-      cursor: help;
-      pointer-events: auto;
-    `;
-
     // Extract selector and create tooltip
     const selector = this.extractSelectorFromCell(editButton);
     const tooltip = this.createTooltip(selector);
@@ -403,7 +391,7 @@ export class GradeFeatureRulePlugin extends BasePlugin {
 
     return `
       <div class="cassie-tooltip-header">
-        <div class="cassie-tooltip-score" style="background-color: ${grade.rgb};">
+        <div class="cassie-tooltip-score" style="--cassie-score-bg: ${grade.rgb};">
           <span class="cassie-score-indicator">${grade.color}</span>
           <span class="cassie-score-value">${score}</span>
         </div>

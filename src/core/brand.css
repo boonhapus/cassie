@@ -166,10 +166,20 @@
 
 @keyframes cassie-float {
     0%, 100% {
-        transform: translateY(0px);
+        transform: translateY(5px);
     }
     50% {
-        transform: translateY(-10px);
+        transform: translateY(-5px);
+    }
+}
+
+/* Float animation that preserves vertical centering (translateY(-50%)) */
+@keyframes cassie-float-centered {
+    0%, 100% {
+        transform: translateY(calc(-50% + 5px));
+    }
+    50% {
+        transform: translateY(calc(-50% - 5px));
     }
 }
 

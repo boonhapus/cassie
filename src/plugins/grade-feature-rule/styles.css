@@ -35,9 +35,19 @@
 
 /* Ghost indicator container */
 .cassie-ghost-indicator {
-  /* The cassie-float animation is defined in the core brand.css */
-  animation: cassie-float 3s ease-in-out infinite, cassie-glow-pulse 2s ease-in-out infinite;
-  transition: transform 0.2s ease;
+  /* Position relative to parent td */
+  position: absolute;
+  width: 20px;
+  height: 24px;
+  left: -30px;
+  top: 50%;
+  z-index: 10000;
+  cursor: help;
+  pointer-events: auto;
+
+  /* Vertical centering with floating animation */
+  /* Use cassie-float-centered animation which preserves the -50% vertical offset */
+  animation: cassie-float-centered 3s ease-in-out infinite, cassie-glow-pulse 2s ease-in-out infinite;
 }
 
 .cassie-ghost-indicator:hover {
@@ -120,6 +130,7 @@
   font-weight: 700;
   font-size: 15px;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+  background-color: var(--cassie-score-bg, var(--cassie-pink));
 }
 
 .cassie-score-indicator {
