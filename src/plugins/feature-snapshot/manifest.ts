@@ -18,7 +18,7 @@ export const featureSnapshotManifest: PluginManifest = {
   // Plugin class
   class: FeatureSnapshotPlugin,
 
-  // No URL patterns - plugin detects designer container dynamically
+  // urlPatterns is no longer needed; the plugin's internal logic will determine if it should run.
   urlPatterns: [],
 
   // Plugin settings (can be customized by user)

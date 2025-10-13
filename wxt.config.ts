@@ -9,8 +9,11 @@ export default defineConfig({
     name: 'Cassie - Pendo Extension',
     version: '1.0.0',
     description: 'Firefox extension for Pendo with page overlay capabilities',
-    permissions: ['activeTab', 'scripting', 'storage'],
-    host_permissions: ['*://*.pendo.io/*', '*://pendo.io/*'],
+    permissions: ['activeTab', 'scripting', 'storage', 'tabs'],
+    host_permissions: [
+      '*://*.pendo.io/*', '*://pendo.io/*',
+      '<all_urls>'
+    ],
   },
 
   runner: {

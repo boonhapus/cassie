@@ -1,93 +1,69 @@
-/**
- * Feature Snapshot Plugin
- *
- * Captures screenshots of the Pendo Designer viewport with feature information.
- * Adds a camera button next to the "Reselect" button to trigger the snapshot.
- */
-
 import { BasePlugin, PluginContext } from '../../core/plugin-loader';
-import { escapeHtml } from '../../core/utils';
+import { browser } from 'wxt/browser';
 
-// Selectors for Pendo Designer elements
 const RESELECT_BUTTON_SELECTOR = 'button[data-cy="element-chooser-retag-button"]';
-const DESIGNER_CONTAINER_SELECTOR = '#pendo-designer-container, #index-page';
-const SETTINGS_PANEL_SELECTOR = '#app.settings-panel, .settings-panel';
 
-// Alternative detection: Check if we're in the designer app iframe
-const DESIGNER_APP_URL_PATTERN = /\/in-app-designer\/.*\/app\//;
+// Selectors for gathering details for the screenshot overlay
+const FEATURE_NAME_SELECTOR = 'input[data-cy="feature-name"]';
+const PAGE_LOCATION_SELECTOR = '[data-cy="page-selection"] .is-checked .pendo-radio__label';
+const FEATURE_SELECTOR_RULE_SELECTOR = '.pendo-radio__selected-details-content';
 
 interface FeatureInfo {
   featureName: string;
-  pageName: string;
-  pageUrl: string;
+  pendoPage: string;
   selectorRule: string;
-  viewportSize: {
-    width: number;
-    height: number;
-  };
+  currentUrl: string;
+  viewportSize: string;
+  timestamp: string;
 }
 
-/**
- * Feature Snapshot Plugin Class
- */
 export class FeatureSnapshotPlugin extends BasePlugin {
   private cameraButton: HTMLElement | null = null;
   private observer: MutationObserver | null = null;
   private handleCameraClickBound?: () => void;
-  private designerActive: boolean = false;
+  private isCapturing: boolean = false;
 
   constructor(context: PluginContext) {
     super(context);
   }
 
-  /**
-   * Initialize plugin
-   */
   async initialize(): Promise<void> {
-    this.logger.log('Initializing Feature Snapshot plugin');
+    this.logger.log('Initializing...');
     this.handleCameraClickBound = this.handleCameraClick.bind(this);
   }
 
-  /**
-   * Activate plugin
-   */
   async activate(): Promise<void> {
-    this.logger.log('Activating Feature Snapshot plugin');
-    this.logger.log('Current URL:', window.location.href);
-    this.logger.log('Document title:', document.title);
+    // Rely on the observer to correctly identify the presence of the reselect button
+    // within the designer iframe, rather than checking window.location here directly.
+    // This allows the script to run in the correct context where the button exists.
+    this.logger.log('Activating and starting observer in this frame...');
+    this.startObserver();
+  }
 
-    // Debug: Check for designer elements
-    const designerContainer = document.getElementById('pendo-designer-container');
-    const reselectButton = document.querySelector(RESELECT_BUTTON_SELECTOR);
-    this.logger.log('Designer container found:', !!designerContainer);
-    this.logger.log('Reselect button found:', !!reselectButton);
+  async deactivate(): Promise<void> {
+    this.logger.log('Deactivating.');
+    this.stopObserver();
+    this.removeCameraButton();
+  }
 
-    // Check if designer is already present
-    if (this.isDesignerPresent()) {
-      this.logger.log('Designer detected on activation');
-      this.designerActive = true;
-      this.addCameraButton();
-    } else {
-      this.logger.log('Designer not detected on activation, will watch for it');
-    }
+  private startObserver(): void {
+    if (this.observer) return;
 
-    // Watch for designer container to appear/disappear
-    this.observer = new MutationObserver((mutations) => {
-      const designerPresent = this.isDesignerPresent();
+    this.observer = new MutationObserver(() => {
+      // Don't do anything if a screenshot is in progress.
+      if (this.isCapturing) {
+        return;
+      }
 
-      if (designerPresent && !this.designerActive) {
-        // Designer just appeared
-        this.logger.log('Designer appeared');
-        this.designerActive = true;
-        this.addCameraButton();
-      } else if (!designerPresent && this.designerActive) {
-        // Designer disappeared
-        this.logger.log('Designer disappeared');
-        this.designerActive = false;
+      const reselectButton = document.querySelector(RESELECT_BUTTON_SELECTOR);
+
+      // If the target button exists and our button doesn't, add it.
+      if (reselectButton && !this.cameraButton) {
+        this.addCameraButton(reselectButton);
+      } 
+      // If the target button is gone from this frame, our button should be too.
+      else if (!reselectButton && this.cameraButton) {
         this.removeCameraButton();
-      } else if (designerPresent && this.designerActive && !this.cameraButton) {
-        // Designer is present but button is missing - reattach
-        this.addCameraButton();
       }
     });
 
@@ -95,435 +71,207 @@ export class FeatureSnapshotPlugin extends BasePlugin {
       childList: true,
       subtree: true,
     });
-
-    this.emit('feature-snapshot:activated', {});
+    
+    // Check once on activation in case the button is already on the page.
+    const initialButton = document.querySelector(RESELECT_BUTTON_SELECTOR);
+    if (initialButton) {
+      this.addCameraButton(initialButton);
+    }
   }
 
-  /**
-   * Deactivate plugin
-   */
-  async deactivate(): Promise<void> {
-    this.logger.log('Deactivating Feature Snapshot plugin');
-
-    // Remove camera button
-    this.removeCameraButton();
-
-    // Disconnect observer
+  private stopObserver(): void {
     if (this.observer) {
       this.observer.disconnect();
       this.observer = null;
     }
-
-    this.emit('feature-snapshot:deactivated', {});
   }
 
-  /**
-   * Check if plugin should run on current page
-   */
-  shouldRun(): boolean {
-    // Always return true - we use isDesignerPresent() for actual detection
-    return true;
-  }
-
-  /**
-   * Check if the Pendo Designer container is present in the DOM
-   * Or if we're in the designer app iframe
-   */
-  private isDesignerPresent(): boolean {
-    // Check for traditional designer container
-    if (document.getElementById('pendo-designer-container')) {
-      return true;
-    }
-
-    // Check if we're in the designer app iframe (embedded mode)
-    if (DESIGNER_APP_URL_PATTERN.test(window.location.href)) {
-      // Look for the app root element that indicates designer is loaded
-      const appRoot = document.getElementById('app') || document.querySelector('[data-reactroot]') || document.querySelector('.designer-app');
-      return appRoot !== null;
-    }
-
-    return false;
-  }
-
-  /**
-   * Remove camera button
-   */
   private removeCameraButton(): void {
     if (this.cameraButton) {
       this.cameraButton.remove();
       this.cameraButton = null;
-      this.logger.log('Camera button removed');
+      this.logger.log('Camera button removed.');
     }
   }
 
-  /**
-   * Add camera button next to the Reselect button
-   */
-  private addCameraButton(): void {
-    if (!this.isDesignerPresent()) {
-      this.logger.warn('Cannot add camera button: designer not present');
-      return;
-    }
+  private addCameraButton(reselectButton: Element): void {
+    if (this.cameraButton) return;
 
-    // Find the Reselect button
-    const reselectButton = document.querySelector(RESELECT_BUTTON_SELECTOR);
-    if (!reselectButton) {
-      this.logger.warn('Cannot add camera button: Reselect button not found');
-      this.logger.log('Searching for alternative button locations...');
-      // Debug: List all buttons with data-cy attributes
-      const allButtons = document.querySelectorAll('button[data-cy]');
-      this.logger.log(`Found ${allButtons.length} buttons with data-cy attributes`);
-      allButtons.forEach((btn) => {
-        this.logger.log(`  - ${btn.getAttribute('data-cy')}`);
-      });
-      return;
-    }
-
-    if (this.cameraButton) {
-      this.logger.log('Camera button already exists, skipping');
-      return;
-    }
-
-    // Create camera button
+    this.logger.log('Reselect button found. Adding camera button.');
     const button = document.createElement('button');
     button.className = 'pendo-button pendo-button--secondary pendo-button--medium app has-prefix-icon cassie-camera-button';
     button.setAttribute('data-cassie-snapshot', 'true');
     button.setAttribute('title', 'Capture Feature Snapshot');
     button.innerHTML = `
       <i class="pendo-icon pendo-icon__camera icon-prefix cassie-camera-icon">
-        ${this.getCameraSvg()}
+        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+          <circle cx="12" cy="13" r="4"></circle>
+        </svg>
       </i>
       <span>Snapshot</span>
     `;
-
-    // Add click handler
     if (this.handleCameraClickBound) {
       button.addEventListener('click', this.handleCameraClickBound);
     }
-
-    // Insert button after Reselect button
     reselectButton.parentElement?.insertBefore(button, reselectButton.nextSibling);
     this.cameraButton = button;
-
-    this.logger.log('Camera button added');
   }
-
-  /**
-   * Get camera icon SVG
-   */
-  private getCameraSvg(): string {
-    return `
-      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="feather feather-camera pendo-icon__content" aria-label="camera" aria-hidden="true" display="block">
-        <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
-        <circle cx="12" cy="13" r="4"></circle>
-      </svg>
-    `;
-  }
-
-  /**
-   * Handle camera button click
-   */
+  
   private async handleCameraClick(): Promise<void> {
-    this.logger.log('Camera button clicked');
+    if (this.isCapturing) return;
+    this.isCapturing = true;
 
     try {
-      // Collect feature information
       const featureInfo = await this.collectFeatureInfo();
-
-      // Hide the designer overlay temporarily
       await this.hideDesignerOverlay();
-
-      // Wait a brief moment for DOM to update
-      await this.delay(100);
-
-      // Capture the screenshot
-      await this.captureScreenshot(featureInfo);
-
-      // Restore the designer overlay
-      await this.showDesignerOverlay();
+      await this.delay(300); // Give the DOM a moment to settle after hiding elements
+      await this.captureAndDownload(featureInfo);
     } catch (error) {
       this.logger.error('Failed to capture snapshot:', error);
-      alert('Failed to capture snapshot. Please try again.');
+      alert('Failed to capture snapshot.');
+    } finally {
+      await this.showDesignerOverlay();
+      this.isCapturing = false;
     }
   }
 
-  /**
-   * Collect feature information from the Pendo Designer
-   */
   private async collectFeatureInfo(): Promise<FeatureInfo> {
-    const featureName = this.getFeatureName();
-    const pageName = this.getPageName();
-    const pageUrl = this.getPageUrl();
-    const selectorRule = this.getSelectorRule();
-    const viewportSize = this.getViewportSize();
-
+    const getElementText = (selector: string) => document.querySelector(selector)?.textContent?.trim() || 'N/A';
+    
+    // Get details from the background script to avoid cross-origin errors
+    const tabDetails = await browser.runtime.sendMessage({ action: 'getTabDetails' });
+    
     return {
-      featureName,
-      pageName,
-      pageUrl,
-      selectorRule,
-      viewportSize,
+        featureName: (document.querySelector(FEATURE_NAME_SELECTOR) as HTMLInputElement)?.value || 'N/A',
+        pendoPage: getElementText(PAGE_LOCATION_SELECTOR),
+        selectorRule: getElementText(FEATURE_SELECTOR_RULE_SELECTOR),
+        currentUrl: tabDetails.url || 'N/A',
+        viewportSize: `${tabDetails.width} x ${tabDetails.height}`,
+        timestamp: new Date().toLocaleString(undefined, { dateStyle: 'full', timeStyle: 'long' }),
     };
   }
 
-  /**
-   * Get feature name from the designer
-   */
-  private getFeatureName(): string {
-    const input = document.querySelector('input[data-cy="feature-name"]') as HTMLInputElement;
-    return input?.value || 'Unnamed Feature';
-  }
-
-  /**
-   * Get page name from the designer
-   */
-  private getPageName(): string {
-    // Try to find page name in the designer
-    const titleElement = document.querySelector('.title-text, .pendo-modal__title');
-    return titleElement?.textContent?.trim() || 'Unknown Page';
-  }
-
-  /**
-   * Get current page URL
-   */
-  private getPageUrl(): string {
-    // The designer is in an iframe context, try to get the target application URL
-    try {
-      const targetFrame = document.querySelector('iframe') as HTMLIFrameElement;
-      if (targetFrame && targetFrame.contentWindow) {
-        return targetFrame.contentWindow.location.href;
-      }
-    } catch (e) {
-      // Cross-origin iframe, can't access
-    }
-    return window.location.href;
-  }
-
-  /**
-   * Get CSS selector rule
-   */
-  private getSelectorRule(): string {
-    // Look for the selector in the rule builder
-    const selectorDisplay = document.querySelector(
-      '.pendo-radio__selected-details-content, .cassie-selector-container code',
-    );
-    if (selectorDisplay) {
-      return selectorDisplay.textContent?.trim() || 'No selector found';
-    }
-
-    // Fallback to the element chooser selector
-    const elementChooser = document.querySelector('.element-chooser .preview__selector');
-    return elementChooser?.textContent?.trim() || 'No selector found';
-  }
-
-  /**
-   * Get viewport size
-   */
-  private getViewportSize(): { width: number; height: number } {
-    return {
-      width: window.innerWidth,
-      height: window.innerHeight,
-    };
-  }
-
-  /**
-   * Hide the Pendo Designer overlay
-   */
   private async hideDesignerOverlay(): Promise<void> {
-    const designerContainer = document.querySelector(DESIGNER_CONTAINER_SELECTOR) as HTMLElement;
-    const settingsPanel = document.querySelector(SETTINGS_PANEL_SELECTOR) as HTMLElement;
+    // Select all known Pendo UI elements that form the designer's "frame" or overlay
+    // and hide them. Using !important to override Pendo's own styles.
+    document.querySelectorAll(
+      '[data-v-app], ' + // Main Vue app elements
+      '[data-cy="designer-header"], ' + // Pendo designer header
+      '[data-cy="designer-footer"], ' + // Pendo designer footer
+      '[data-cy="designer-right-panel"], ' + // Pendo designer right panel (e.g., Notifications)
+      '.pendo-designer-overlay-sidebar, ' + // Left sidebar
+      'div[class*="pendo-overlay-container"], ' + // General overlay containers
+      '.pendo-badge-container, ' + // Floating badges
+      '.pendo-alert, ' + // Any alert messages (like "Unsaved changes")
+      '.cassie-camera-button' // Our own button
+    ).forEach(el => {
+        (el as HTMLElement).style.setProperty('display', 'none', 'important');
+    });
 
-    if (designerContainer) {
-      designerContainer.style.setProperty('display', 'none', 'important');
-    }
+    // Also remove any highlighting or outlines Pendo might add to elements being tagged
+    document.querySelectorAll('[data-pendo-highlight], [data-pendo-guide-highlight], [data-pendo-tag-highlight]').forEach(el => {
+        (el as HTMLElement).style.setProperty('outline', 'none', 'important');
+        (el as HTMLElement).style.setProperty('box-shadow', 'none', 'important');
+    });
 
-    if (settingsPanel) {
-      settingsPanel.style.setProperty('display', 'none', 'important');
-    }
+    // Hide any general borders that might be around the iframe body or root elements
+    document.body.style.setProperty('border', 'none', 'important');
+    document.body.style.setProperty('box-shadow', 'none', 'important');
+    document.documentElement.style.setProperty('border', 'none', 'important');
+    document.documentElement.style.setProperty('box-shadow', 'none', 'important');
   }
 
-  /**
-   * Show the Pendo Designer overlay
-   */
   private async showDesignerOverlay(): Promise<void> {
-    const designerContainer = document.querySelector(DESIGNER_CONTAINER_SELECTOR) as HTMLElement;
-    const settingsPanel = document.querySelector(SETTINGS_PANEL_SELECTOR) as HTMLElement;
+    // Restore visibility of hidden Pendo UI elements
+    document.querySelectorAll(
+      '[data-v-app], ' +
+      '[data-cy="designer-header"], ' +
+      '[data-cy="designer-footer"], ' +
+      '[data-cy="designer-right-panel"], ' +
+      '.pendo-designer-overlay-sidebar, ' +
+      'div[class*="pendo-overlay-container"], ' +
+      '.pendo-badge-container, ' +
+      '.pendo-alert, ' +
+      '.cassie-camera-button'
+    ).forEach(el => {
+        (el as HTMLElement).style.setProperty('display', '', 'important'); // Restore to default display
+    });
 
-    if (designerContainer) {
-      designerContainer.style.removeProperty('display');
-    }
+    // Restore any outlines/shadows (though generally Pendo re-applies these)
+    document.querySelectorAll('[data-pendo-highlight], [data-pendo-guide-highlight], [data-pendo-tag-highlight]').forEach(el => {
+        (el as HTMLElement).style.removeProperty('outline', 'important');
+        (el as HTMLElement).style.removeProperty('box-shadow', 'important');
+    });
 
-    if (settingsPanel) {
-      settingsPanel.style.removeProperty('display');
-    }
+    document.body.style.removeProperty('border', 'important');
+    document.body.style.removeProperty('box-shadow', 'important');
+    document.documentElement.style.removeProperty('border', 'important');
+    document.documentElement.style.removeProperty('box-shadow', 'important');
   }
-
-  /**
-   * Capture screenshot and generate download
-   */
-  private async captureScreenshot(featureInfo: FeatureInfo): Promise<void> {
-    // Use html2canvas to capture the viewport
+  
+  private async captureAndDownload(featureInfo: FeatureInfo): Promise<void> {
     try {
-      // Dynamically import html2canvas
-      const html2canvas = await this.loadHtml2Canvas();
+      const dataUrl = await browser.runtime.sendMessage({ action: 'captureVisibleTab' });
+      if (dataUrl?.error) throw new Error(dataUrl.error);
+      if (!dataUrl) throw new Error('No data URL received from background script.');
+      
+      const image = new Image();
+      image.onload = () => {
+          const infoHeight = 150;
+          const finalCanvas = document.createElement('canvas');
+          finalCanvas.width = image.width;
+          finalCanvas.height = image.height + infoHeight;
+          const ctx = finalCanvas.getContext('2d');
+          if (!ctx) throw new Error('Failed to get canvas context');
 
-      // Capture the entire document body (minus the hidden designer)
-      const canvas = await html2canvas(document.body, {
-        allowTaint: true,
-        useCORS: true,
-        logging: false,
-        width: window.innerWidth,
-        height: window.innerHeight,
-        x: window.scrollX,
-        y: window.scrollY,
-      });
+          ctx.drawImage(image, 0, infoHeight);
+          this.drawInfoOverlay(ctx, featureInfo, finalCanvas.width, infoHeight);
 
-      // Create a new canvas with additional space for the info overlay
-      const infoHeight = 120;
-      const finalCanvas = document.createElement('canvas');
-      finalCanvas.width = canvas.width;
-      finalCanvas.height = canvas.height + infoHeight;
-
-      const ctx = finalCanvas.getContext('2d');
-      if (!ctx) {
-        throw new Error('Failed to get canvas context');
-      }
-
-      // Fill background
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, finalCanvas.width, finalCanvas.height);
-
-      // Draw the screenshot
-      ctx.drawImage(canvas, 0, infoHeight);
-
-      // Draw info overlay at the top
-      this.drawInfoOverlay(ctx, featureInfo, finalCanvas.width, infoHeight);
-
-      // Convert to blob and download
-      finalCanvas.toBlob((blob) => {
-        if (!blob) {
-          throw new Error('Failed to create image blob');
-        }
-
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = `pendo-feature-${this.sanitizeFilename(featureInfo.featureName)}-${Date.now()}.png`;
-        link.click();
-
-        // Cleanup
-        setTimeout(() => URL.revokeObjectURL(url), 100);
-      }, 'image/png');
+          finalCanvas.toBlob((blob) => {
+              if (!blob) throw new Error('Failed to create image blob');
+              const url = URL.createObjectURL(blob);
+              const link = document.createElement('a');
+              link.href = url;
+              link.download = `pendo-snapshot-${Date.now()}.png`;
+              link.click();
+              setTimeout(() => URL.revokeObjectURL(url), 100);
+          }, 'image/png');
+      };
+      image.src = dataUrl;
     } catch (error) {
       this.logger.error('Screenshot capture failed:', error);
       throw error;
     }
   }
 
-  /**
-   * Draw information overlay on the canvas
-   */
-  private drawInfoOverlay(
-    ctx: CanvasRenderingContext2D,
-    featureInfo: FeatureInfo,
-    width: number,
-    height: number,
-  ): void {
-    // Background gradient
+  private drawInfoOverlay(ctx: CanvasRenderingContext2D, info: FeatureInfo, width: number, height: number): void {
     const gradient = ctx.createLinearGradient(0, 0, 0, height);
-    gradient.addColorStop(0, '#ff4876');
-    gradient.addColorStop(1, '#e63d67');
+    gradient.addColorStop(0, '#2D3142');
+    gradient.addColorStop(1, '#4F5D75');
     ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, width, height);
 
-    // Text styling
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = '#FFFFFF';
     ctx.textBaseline = 'top';
+    let y = 15;
 
-    // Feature name (large)
-    ctx.font = 'bold 18px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-    ctx.fillText(`Feature: ${featureInfo.featureName}`, 20, 15);
-
-    // Page info
-    ctx.font = '14px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-    ctx.fillText(`Page: ${featureInfo.pageName}`, 20, 42);
-
-    // URL
-    ctx.font = '12px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-    const urlText = `URL: ${featureInfo.pageUrl}`;
-    const maxUrlWidth = width - 40;
-    const truncatedUrl = this.truncateText(ctx, urlText, maxUrlWidth);
-    ctx.fillText(truncatedUrl, 20, 62);
-
-    // Selector
-    ctx.font = '11px "SF Mono", Monaco, "Cascadia Code", monospace';
-    const selectorText = `Selector: ${featureInfo.selectorRule}`;
-    const truncatedSelector = this.truncateText(ctx, selectorText, maxUrlWidth);
-    ctx.fillText(truncatedSelector, 20, 80);
-
-    // Viewport size
-    ctx.font = '12px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-    ctx.fillText(`Viewport: ${featureInfo.viewportSize.width}×${featureInfo.viewportSize.height}`, 20, 98);
-
-    // Cassie branding (small, bottom right)
-    ctx.font = '10px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
-    ctx.textAlign = 'right';
-    ctx.fillText('Generated by Cassie', width - 20, height - 15);
+    const drawLine = (label: string, value: string, font: string = '13px -apple-system, sans-serif') => {
+        ctx.font = `bold ${font}`;
+        ctx.fillText(label, 20, y);
+        ctx.font = font;
+        ctx.fillText(value, 130, y);
+        y += 22;
+    };
+    
+    drawLine('Feature:', info.featureName, '14px -apple-system, sans-serif');
+    drawLine('Page:', info.pendoPage);
+    drawLine('Selector:', info.selectorRule, '12px "SF Mono", monospace');
+    drawLine('URL:', info.currentUrl);
+    drawLine('Viewport:', info.viewportSize);
+    drawLine('Captured:', info.timestamp);
   }
 
-  /**
-   * Truncate text to fit within width
-   */
-  private truncateText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string {
-    const metrics = ctx.measureText(text);
-    if (metrics.width <= maxWidth) {
-      return text;
-    }
-
-    let truncated = text;
-    while (truncated.length > 0 && ctx.measureText(truncated + '...').width > maxWidth) {
-      truncated = truncated.slice(0, -1);
-    }
-    return truncated + '...';
-  }
-
-  /**
-   * Sanitize filename
-   */
-  private sanitizeFilename(name: string): string {
-    return name
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '');
-  }
-
-  /**
-   * Load html2canvas library
-   */
-  private async loadHtml2Canvas(): Promise<any> {
-    // Check if already loaded
-    if ((window as any).html2canvas) {
-      return (window as any).html2canvas;
-    }
-
-    // Load from CDN
-    return new Promise((resolve, reject) => {
-      const script = document.createElement('script');
-      script.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
-      script.onload = () => {
-        resolve((window as any).html2canvas);
-      };
-      script.onerror = () => {
-        reject(new Error('Failed to load html2canvas library'));
-      };
-      document.head.appendChild(script);
-    });
-  }
-
-  /**
-   * Delay helper
-   */
   private delay(ms: number): Promise<void> {
     return new Promise((resolve) => setTimeout(resolve, ms));
   }
