@@ -1,6 +1,7 @@
 import { defineBackground } from 'wxt/sandbox';
 import { storage } from 'wxt/storage';
 import { gradeFeatureRuleManifest } from '../plugins/grade-feature-rule/manifest';
+import { featureSnapshotManifest } from '../plugins/feature-snapshot/manifest';
 import type { PluginManifest } from '../core/plugin-loader';
 
 export default defineBackground({
@@ -10,7 +11,7 @@ export default defineBackground({
 
     // This function can be async
     const registerPluginMetadata = async () => {
-      const allPluginManifests: PluginManifest[] = [gradeFeatureRuleManifest];
+      const allPluginManifests: PluginManifest[] = [gradeFeatureRuleManifest, featureSnapshotManifest];
 
       const pluginMetadata = allPluginManifests.map(({ id, name, version, description }) => ({
         id,
