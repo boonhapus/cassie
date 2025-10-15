@@ -4,8 +4,6 @@ import { getRegistry } from '../core/plugin-loader';
 import { gradeFeatureRuleManifest } from '../plugins/grade-feature-rule/manifest';
 import { featureSnapshotManifest } from '../plugins/feature-snapshot/manifest';
 import '../core/brand.css';
-import '../plugins/grade-feature-rule/styles.css';
-import '../plugins/feature-snapshot/styles.css';
 
 export default defineContentScript({
   matches: ['*://*.pendo.io/*', '*://pendo.io/*'],

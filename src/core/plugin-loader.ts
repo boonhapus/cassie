@@ -22,6 +22,7 @@ export interface PluginManifest {
     enabled?: boolean;
   };
   class: new (context: PluginContext) => BasePlugin;
+  styles?: string[];
 }
 
 export interface PluginContext {
@@ -138,6 +139,19 @@ export class PluginRegistry {
     }
 
     try {
+      // Inject styles before activating
+      if (plugin.manifest.styles) {
+        plugin.manifest.styles.forEach(stylePath => {
+          const link = document.createElement('link');
+          link.rel = 'stylesheet';
+          link.type = 'text/css';
+          link.href = chrome.runtime.getURL(stylePath);
+          // Add a data attribute to easily find and remove it later
+          link.dataset.cassiePluginId = pluginId;
+          document.head.appendChild(link);
+        });
+      }
+
       if (plugin.instance?.activate) {
         await plugin.instance.activate();
       }
@@ -167,6 +181,10 @@ export class PluginRegistry {
       if (plugin.instance?.deactivate) {
         await plugin.instance.deactivate();
       }
+
+      // Remove injected stylesheets
+      document.querySelectorAll(`link[data-cassie-plugin-id="${pluginId}"]`)
+        .forEach(link => link.remove());
 
       plugin.state = 'initialized';
       this.emit('plugin:deactivated', { pluginId });

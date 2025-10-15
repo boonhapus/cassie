@@ -17,9 +17,10 @@ export const gradeFeatureRuleManifest: PluginManifest = {
 
   // Plugin class
   class: GradeFeatureRulePlugin,
-
+  
   // URL patterns where this plugin should run
   urlPatterns: [/^https:\/\/app\.pendo\.io\/s\/[^\/]+\/features\/[^\/]+/],
+  styles: ['/plugins/grade-feature-rule/styles.css'],
 
   // Plugin settings (can be customized by user)
   settings: {
