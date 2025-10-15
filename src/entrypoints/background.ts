@@ -1,78 +1,66 @@
 import { defineBackground } from 'wxt/sandbox';
 import { storage } from 'wxt/storage';
-import { gradeFeatureRuleManifest } from '../plugins/grade-feature-rule/manifest';
-import { featureSnapshotManifest } from '../plugins/feature-snapshot/manifest';
-import type { PluginManifest } from '../core/plugin-loader';
 import { browser } from 'wxt/browser';
-
-const ALL_PLUGINS: PluginManifest[] = [gradeFeatureRuleManifest, featureSnapshotManifest];
-const STORAGE_KEY_PREFIX = 'cassie_plugin_enabled_';
-
-async function isPluginEnabled(pluginId: string): Promise<boolean> {
-  const key = STORAGE_KEY_PREFIX + pluginId;
-  const result = await storage.getItem(`local:${key}`);
-  return result === true;
-}
-
-function urlMatches(plugin: PluginManifest, url: string): boolean {
-  if (!plugin.urlPatterns || plugin.urlPatterns.length === 0) {
-    return true;
-  }
-  return plugin.urlPatterns.some(pattern => {
-    if (typeof pattern === 'string') return url.includes(pattern);
-    return pattern.test(url);
-  });
-}
+import type { PluginManifest, BackgroundAction } from '../core/plugin-loader';
 
 export default defineBackground({
   main() {
     console.log('Cassie: Background service worker started.');
 
-    const registerPluginMetadata = async () => {
-      const pluginMetadata = ALL_PLUGINS.map(({ id, name, version, description }) => ({
-        id, name, version, description,
+    const messageHandlers: { [action: string]: BackgroundAction } = {};
+
+    const initialize = async () => {
+      // 1. Discover all plugin manifests
+      const manifestModules = import.meta.glob<Record<string, PluginManifest>>(
+        '../plugins/*/manifest.ts',
+        { eager: true }
+      );
+      
+      const allPluginManifests = Object.values(manifestModules).map(
+        (module) => Object.values(module)[0]
+      );
+
+      // 2. Register metadata
+      const pluginMetadata = allPluginManifests.map(({ id, name, version, description }) => ({
+        id, name, version, description
       }));
       await storage.setItem('local:plugin-metadata', pluginMetadata);
-    };
-    registerPluginMetadata();
+      console.log('Cassie: Plugin metadata registered for', pluginMetadata.length, 'plugins.');
 
-    browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
-      if (message.action === 'captureVisibleTab') {
-        browser.tabs.captureVisibleTab(sender.tab?.windowId, { format: 'png' })
-          .then(sendResponse)
-          .catch(err => sendResponse({ error: err.message }));
-        return true;
-      }
-      
-      // New handler for getting tab details
-      if (message.action === 'getTabDetails') {
-        if (sender.tab) {
-          sendResponse({
-            url: sender.tab.url,
-            width: sender.tab.width,
-            height: sender.tab.height,
-          });
-        }
-        return false;
-      }
+      // 3. Dynamically import actions from paths defined in manifests
+      for (const manifest of allPluginManifests) {
+        if (manifest.background) {
+          try {
+            const actionModule = await import(manifest.background /* @vite-ignore */) as { actions: { [name: string]: BackgroundAction } };
 
-      if (message.action === 'getPluginsForUrl' && message.url) {
-        const url = message.url;
-        const pluginsToActivate: string[] = [];
-        
-        Promise.all(
-          ALL_PLUGINS.map(async (plugin) => {
-            const enabled = await isPluginEnabled(plugin.id);
-            if (enabled && urlMatches(plugin, url)) {
-              pluginsToActivate.push(plugin.id);
+            if (actionModule.actions) {
+              for (const actionName in actionModule.actions) {
+                if (messageHandlers[actionName]) {
+                  console.warn(`Cassie: Duplicate background action "${actionName}" from plugin "${manifest.id}". Overwriting.`);
+                }
+                messageHandlers[actionName] = actionModule.actions[actionName];
+              }
             }
-          })
-        ).then(() => {
-          sendResponse(pluginsToActivate);
-        });
-        
-        return true;
+          } catch (error) {
+            console.error(`Cassie: Failed to load background script for plugin "${manifest.id}" from path "${manifest.background}"`, error);
+          }
+        }
       }
+      console.log('Cassie: Registered background actions:', Object.keys(messageHandlers));
+    };
+
+    // 4. Set up the generalized listener
+    browser.runtime.onMessage.addListener((message, sender) => {
+      const handler = messageHandlers[message.action];
+      if (handler) {
+        return handler(message, sender).catch(error => {
+          console.error(`Cassie: Error in background action "${message.action}":`, error);
+          return { error: error.message };
+        });
+      }
+      console.warn(`Cassie: No handler found for action "${message.action}"`);
     });
+
+    initialize();
   },
 });

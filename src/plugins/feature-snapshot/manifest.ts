@@ -21,6 +21,7 @@ export const featureSnapshotManifest: PluginManifest = {
   // urlPatterns is no longer needed; the plugin's internal logic will determine if it should run.
   urlPatterns: [],
   styles: ['/plugins/feature-snapshot/styles.css'],
+  background: '/plugins/feature-snapshot/background.ts',
 
   // Plugin settings (can be customized by user)
   settings: {

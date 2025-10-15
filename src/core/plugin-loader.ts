@@ -11,6 +11,12 @@
  * 4. Plugins communicate through events and shared state
  * 5. Core remains lightweight - plugins add functionality
  */
+import type { browser } from 'wxt/browser';
+
+export type BackgroundAction = (
+  message: any,
+  sender: browser.runtime.MessageSender
+) => Promise<any>;
 
 export interface PluginManifest {
   id: string;
@@ -23,6 +29,7 @@ export interface PluginManifest {
   };
   class: new (context: PluginContext) => BasePlugin;
   styles?: string[];
+  background?: string; // The path to the background script
 }
 
 export interface PluginContext {
