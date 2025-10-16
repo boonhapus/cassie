@@ -200,14 +200,14 @@ export class FeatureSnapshotPlugin extends BasePlugin {
 
     // Restore any outlines/shadows (though generally Pendo re-applies these)
     document.querySelectorAll('[data-pendo-highlight], [data-pendo-guide-highlight], [data-pendo-tag-highlight]').forEach(el => {
-        (el as HTMLElement).style.removeProperty('outline', 'important');
-        (el as HTMLElement).style.removeProperty('box-shadow', 'important');
+        (el as HTMLElement).style.removeProperty('outline');
+        (el as HTMLElement).style.removeProperty('box-shadow');
     });
 
-    document.body.style.removeProperty('border', 'important');
-    document.body.style.removeProperty('box-shadow', 'important');
-    document.documentElement.style.removeProperty('border', 'important');
-    document.documentElement.style.removeProperty('box-shadow', 'important');
+    document.body.style.removeProperty('border');
+    document.body.style.removeProperty('box-shadow');
+    document.documentElement.style.removeProperty('border');
+    document.documentElement.style.removeProperty('box-shadow');
   }
   
   private async captureAndDownload(featureInfo: FeatureInfo): Promise<void> {
