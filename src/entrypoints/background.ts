@@ -14,15 +14,18 @@ export default defineBackground({
       const manifestModules = import.meta.glob<Record<string, PluginManifest>>(
         '../plugins/*/manifest.ts',
         { eager: true }
-      );
-      
+      ) as Record<string, Record<string, PluginManifest>>;
+
       const allPluginManifests = Object.values(manifestModules).map(
-        (module) => Object.values(module)[0]
+        (module: Record<string, PluginManifest>) => Object.values(module)[0]
       );
 
       // 2. Register metadata
-      const pluginMetadata = allPluginManifests.map(({ id, name, version, description }) => ({
-        id, name, version, description
+      const pluginMetadata = allPluginManifests.map((manifest: PluginManifest) => ({
+        id: manifest.id,
+        name: manifest.name,
+        version: manifest.version,
+        description: manifest.description
       }));
       await storage.setItem('local:plugin-metadata', pluginMetadata);
       console.log('Cassie: Plugin metadata registered for', pluginMetadata.length, 'plugins.');

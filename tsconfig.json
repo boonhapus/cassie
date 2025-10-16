@@ -12,6 +12,6 @@
     "forceConsistentCasingInFileNames": true,
     "types": ["chrome", "wxt/client"]
   },
-  "include": ["src/**/*"],
+  "include": ["src/**/*", "wxt-env.d.ts"],
   "exclude": ["node_modules", ".output", "dist"]
 }

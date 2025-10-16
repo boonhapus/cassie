@@ -111,13 +111,13 @@ export class GradeFeatureRulePlugin extends BasePlugin {
     this.originalReplaceState = history.replaceState;
 
     const self = this;
-    history.pushState = function (...args: any[]) {
-      self.originalPushState?.apply(history, args);
+    history.pushState = function (data: any, unused: string, url?: string | URL | null) {
+      self.originalPushState?.call(history, data, unused, url);
       self.handleUrlChangeBound?.();
     };
 
-    history.replaceState = function (...args: any[]) {
-      self.originalReplaceState?.apply(history, args);
+    history.replaceState = function (data: any, unused: string, url?: string | URL | null) {
+      self.originalReplaceState?.call(history, data, unused, url);
       self.handleUrlChangeBound?.();
     };
 
