@@ -3,6 +3,7 @@ import { browser } from 'wxt/browser';
 import { getRegistry } from '../core/plugin-loader';
 import { gradeFeatureRuleManifest } from '../plugins/grade-feature-rule/manifest';
 import { featureSnapshotManifest } from '../plugins/feature-snapshot/manifest';
+import { createLogger } from '../core/logger';
 import '../core/brand.css';
 
 export default defineContentScript({
@@ -13,7 +14,9 @@ export default defineContentScript({
   async main() {
     const isInIframe = window.self !== window.top;
     const frameContext = isInIframe ? 'iframe' : 'top-level';
-    console.log(`Cassie CS: Loader starting in ${frameContext} context at ${window.location.href}`);
+    const logger = createLogger(`ContentScript:${frameContext}`);
+    
+    logger.log(`Loader starting at ${window.location.href}`);
 
     // 1. Register all possible plugins with a local registry.
     const registry = getRegistry();
@@ -30,7 +33,7 @@ export default defineContentScript({
       });
 
       if (pluginsToActivate && pluginsToActivate.length > 0) {
-        console.log(`Cassie CS: Received command to activate:`, pluginsToActivate);
+        logger.log(`Received command to activate:`, pluginsToActivate);
         // 3. Activate only the plugins the background script approved.
         for (const pluginId of pluginsToActivate) {
           const plugin = registry.getPlugin(pluginId);
@@ -40,10 +43,10 @@ export default defineContentScript({
           }
         }
       } else {
-        console.log(`Cassie CS: No plugins to activate for this frame.`);
+        logger.log(`No plugins to activate for this frame.`);
       }
     } catch (error) {
-      console.error(`Cassie CS: Error communicating with background script. This may happen if the extension was just reloaded.`, error);
+      logger.error(`Error communicating with background script. This may happen if the extension was just reloaded.`, error);
     }
   },
 });

@@ -8,7 +8,9 @@ import { storage } from 'wxt/storage';
 import './style.css';
 import { browser } from 'wxt/browser';
 import { escapeHtml } from '../../core/utils';
+import { createLogger } from '../../core/logger';
 
+const logger = createLogger('Popup');
 const STORAGE_KEY_PREFIX = 'cassie_plugin_enabled_';
 
 interface PluginMetadata {
@@ -44,7 +46,7 @@ async function setPluginEnabled(pluginId: string, enabled: boolean): Promise<voi
   const key = STORAGE_KEY_PREFIX + pluginId;
   await browser.storage.local.set({ [key]: enabled });
 
-  console.log(`Cassie: Plugin ${pluginId} ${enabled ? 'enabled' : 'disabled'}`);
+  logger.log(`Plugin ${pluginId} ${enabled ? 'enabled' : 'disabled'}`);
 }
 
 /**
@@ -164,7 +166,7 @@ async function renderPlugins(): Promise<void> {
   }
 
   if (!plugins || plugins.length === 0) {
-    console.log('Cassie: No plugins found');
+    logger.log('No plugins found');
     return;
   }
 
@@ -174,7 +176,7 @@ async function renderPlugins(): Promise<void> {
 
     // Create plugin cards (wait for all async calls)
     for (const plugin of plugins) {
-      console.log('Cassie: Creating card for plugin:', plugin.id);
+      logger.log('Creating card for plugin:', plugin.id);
       const card = await createPluginCard(plugin);
       listEl.appendChild(card);
     }
@@ -185,7 +187,7 @@ async function renderPlugins(): Promise<void> {
  * Initialize popup
  */
 function init(): void {
-  console.log('Cassie: Popup initializing...');
+  logger.log('Popup initializing...');
 
   // Small delay to ensure smooth rendering
   setTimeout(() => {

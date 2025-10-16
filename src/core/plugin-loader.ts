@@ -4,7 +4,7 @@
  * This module provides the foundation for a modular plugin architecture.
  * Plugins can register content scripts, styles, background tasks, and popup components.
  *
- * ARCHITECTURE PRINCIPLES:
+ * ARCHITECTURE PRINCIPIPLES:
  * 1. Each plugin is self-contained in its own directory
  * 2. Plugins declare their capabilities via a manifest
  * 3. Plugin lifecycle: register -> initialize -> activate -> deactivate -> cleanup
@@ -12,11 +12,12 @@
  * 5. Core remains lightweight - plugins add functionality
  */
 import type { Runtime } from 'wxt/browser';
+import { createLogger, Logger } from './logger';
 
-export type BackgroundAction = (
-  message: any,
+export type BackgroundAction<TMessage = any, TResponse = any> = (
+  message: TMessage,
   sender: Runtime.MessageSender
-) => Promise<any>;
+) => Promise<TResponse>;
 
 export interface PluginManifest {
   id: string;
@@ -38,12 +39,6 @@ export interface PluginContext {
   logger: Logger;
 }
 
-export interface Logger {
-  log(...args: any[]): void;
-  warn(...args: any[]): void;
-  error(...args: any[]): void;
-}
-
 interface PluginEntry {
   manifest: PluginManifest;
   state: 'registered' | 'initialized' | 'active' | 'error';
@@ -58,11 +53,13 @@ export class PluginRegistry {
   private plugins: Map<string, PluginEntry>;
   public eventBus: EventTarget;
   public sharedState: Record<string, any>;
+  private logger: Logger;
 
   constructor() {
     this.plugins = new Map();
     this.eventBus = new EventTarget();
     this.sharedState = {};
+    this.logger = createLogger('Registry');
   }
 
   /**
@@ -72,12 +69,12 @@ export class PluginRegistry {
    */
   register(pluginManifest: PluginManifest): boolean {
     if (!this.validateManifest(pluginManifest)) {
-      console.error(`Cassie: Invalid plugin manifest for ${pluginManifest.id}`);
+      this.logger.error(`Invalid plugin manifest for ${pluginManifest.id}`);
       return false;
     }
 
     if (this.plugins.has(pluginManifest.id)) {
-      console.warn(`Cassie: Plugin ${pluginManifest.id} already registered`);
+      this.logger.warn(`Plugin ${pluginManifest.id} already registered`);
       return false;
     }
 
@@ -87,7 +84,7 @@ export class PluginRegistry {
       instance: null,
     });
 
-    console.log(`Cassie: Registered plugin ${pluginManifest.id}`);
+    this.logger.log(`Registered plugin ${pluginManifest.id}`);
     return true;
   }
 
@@ -99,12 +96,12 @@ export class PluginRegistry {
   async initialize(pluginId: string): Promise<boolean> {
     const plugin = this.plugins.get(pluginId);
     if (!plugin) {
-      console.error(`Cassie: Plugin ${pluginId} not found`);
+      this.logger.error(`Plugin ${pluginId} not found`);
       return false;
     }
 
     if (plugin.state !== 'registered') {
-      console.warn(`Cassie: Plugin ${pluginId} already initialized`);
+      this.logger.warn(`Plugin ${pluginId} already initialized`);
       return false;
     }
 
@@ -114,7 +111,7 @@ export class PluginRegistry {
       plugin.instance = new PluginClass({
         eventBus: this.eventBus,
         sharedState: this.sharedState,
-        logger: this.createLogger(pluginId),
+        logger: createLogger(pluginId),
       });
 
       // Initialize plugin
@@ -124,10 +121,10 @@ export class PluginRegistry {
 
       plugin.state = 'initialized';
       this.emit('plugin:initialized', { pluginId });
-      console.log(`Cassie: Initialized plugin ${pluginId}`);
+      this.logger.log(`Initialized plugin ${pluginId}`);
       return true;
     } catch (error) {
-      console.error(`Cassie: Failed to initialize plugin ${pluginId}:`, error);
+      this.logger.error(`Failed to initialize plugin ${pluginId}:`, error);
       plugin.state = 'error';
       return false;
     }
@@ -141,23 +138,12 @@ export class PluginRegistry {
   async activate(pluginId: string): Promise<boolean> {
     const plugin = this.plugins.get(pluginId);
     if (!plugin || plugin.state !== 'initialized') {
-      console.error(`Cassie: Cannot activate plugin ${pluginId}`);
+      this.logger.error(`Cannot activate plugin ${pluginId}`);
       return false;
     }
 
     try {
-      // Inject styles before activating
-      if (plugin.manifest.styles) {
-        plugin.manifest.styles.forEach(stylePath => {
-          const link = document.createElement('link');
-          link.rel = 'stylesheet';
-          link.type = 'text/css';
-          link.href = chrome.runtime.getURL(stylePath);
-          // Add a data attribute to easily find and remove it later
-          link.dataset.cassiePluginId = pluginId;
-          document.head.appendChild(link);
-        });
-      }
+      this._injectStyles(pluginId, plugin.manifest.styles);
 
       if (plugin.instance?.activate) {
         await plugin.instance.activate();
@@ -165,10 +151,10 @@ export class PluginRegistry {
 
       plugin.state = 'active';
       this.emit('plugin:activated', { pluginId });
-      console.log(`Cassie: Activated plugin ${pluginId}`);
+      this.logger.log(`Activated plugin ${pluginId}`);
       return true;
     } catch (error) {
-      console.error(`Cassie: Failed to activate plugin ${pluginId}:`, error);
+      this.logger.error(`Failed to activate plugin ${pluginId}:`, error);
       return false;
     }
   }
@@ -189,16 +175,13 @@ export class PluginRegistry {
         await plugin.instance.deactivate();
       }
 
-      // Remove injected stylesheets
-      document.querySelectorAll(`link[data-cassie-plugin-id="${pluginId}"]`)
-        .forEach(link => link.remove());
-
+      this._removeStyles(pluginId);
       plugin.state = 'initialized';
       this.emit('plugin:deactivated', { pluginId });
-      console.log(`Cassie: Deactivated plugin ${pluginId}`);
+      this.logger.log(`Deactivated plugin ${pluginId}`);
       return true;
     } catch (error) {
-      console.error(`Cassie: Failed to deactivate plugin ${pluginId}:`, error);
+      this.logger.error(`Failed to deactivate plugin ${pluginId}:`, error);
       return false;
     }
   }
@@ -219,16 +202,29 @@ export class PluginRegistry {
   }
 
   /**
-   * Create a logger for a plugin
-   * @param pluginId - Plugin identifier
-   * @returns Logger instance
+   * Injects stylesheets for a given plugin.
+   * @param pluginId - The ID of the plugin.
+   * @param stylePaths - Array of stylesheet paths to inject.
    */
-  private createLogger(pluginId: string): Logger {
-    return {
-      log: (...args: any[]) => console.log(`[Cassie:${pluginId}]`, ...args),
-      warn: (...args: any[]) => console.warn(`[Cassie:${pluginId}]`, ...args),
-      error: (...args: any[]) => console.error(`[Cassie:${pluginId}]`, ...args),
-    };
+  private _injectStyles(pluginId: string, stylePaths?: string[]): void {
+    if (!stylePaths) return;
+
+    stylePaths.forEach(stylePath => {
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.type = 'text/css';
+      link.href = chrome.runtime.getURL(stylePath);
+      link.dataset.cassiePluginId = pluginId; // For easy removal
+      document.head.appendChild(link);
+    });
+  }
+
+  /**
+   * Removes all injected stylesheets for a given plugin.
+   * @param pluginId - The ID of the plugin.
+   */
+  private _removeStyles(pluginId: string): void {
+    document.querySelectorAll(`link[data-cassie-plugin-id="${pluginId}"]`).forEach(link => link.remove());
   }
 
   /**

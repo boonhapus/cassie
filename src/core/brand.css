@@ -27,6 +27,9 @@
     --pendo-light-gray: #EFF0F3;
 
     /* Cassie Ghost Theme Colors */
+    --cassie-pink: #ff4876;
+    --cassie-pink-glow: rgba(255, 72, 118, 0.6);
+    --cassie-pink-soft: rgba(255, 72, 118, 0.1);
     --cassie-ghost-glow: rgba(255, 72, 118, 0.6);
     --cassie-ghost-shadow: rgba(139, 75, 239, 0.4);
     --cassie-gradient-start: var(--pendo-blurple);
@@ -176,10 +179,10 @@
 /* Float animation that preserves vertical centering (translateY(-50%)) */
 @keyframes cassie-float-centered {
     0%, 100% {
-        transform: translateY(calc(-50% + 5px));
+        transform: translateY(calc(-50% + 3px));
     }
     50% {
-        transform: translateY(calc(-50% - 5px));
+        transform: translateY(calc(-50% - 3px));
     }
 }
 

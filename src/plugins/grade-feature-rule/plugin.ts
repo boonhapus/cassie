@@ -44,7 +44,7 @@ export class GradeFeatureRulePlugin extends BasePlugin {
    * Initialize plugin
    */
   async initialize(): Promise<void> {
-    this.logger.log('Initializing Grade Feature Rule plugin');
+    this.logger.log('Initializing');
 
     // Bind event handlers
     this.handleKeyPressBound = this.handleKeyPress.bind(this);
@@ -56,14 +56,14 @@ export class GradeFeatureRulePlugin extends BasePlugin {
    * Activate plugin
    */
   async activate(): Promise<void> {
-    this.logger.log('Activating Grade Feature Rule plugin');
+    this.logger.log('Activating');
 
     // Initial check and setup
     this.handleUrlChange();
 
-    // Add keyboard shortcut listener
+    // Add keyboard shortcut listener in capture phase to ensure it fires
     if (this.handleKeyPressBound) {
-      document.addEventListener('keydown', this.handleKeyPressBound);
+      window.addEventListener('keydown', this.handleKeyPressBound, true);
     }
 
     // Watch for DOM changes to catch dynamically loaded elements
@@ -128,11 +128,11 @@ export class GradeFeatureRulePlugin extends BasePlugin {
    * Deactivate plugin
    */
   async deactivate(): Promise<void> {
-    this.logger.log('Deactivating Grade Feature Rule plugin');
+    this.logger.log('Deactivating');
 
     // Remove event listeners
     if (this.handleKeyPressBound) {
-      document.removeEventListener('keydown', this.handleKeyPressBound);
+      window.removeEventListener('keydown', this.handleKeyPressBound, true);
     }
     if (this.handleUrlChangeBound) {
       window.removeEventListener('popstate', this.handleUrlChangeBound);
@@ -176,6 +176,7 @@ export class GradeFeatureRulePlugin extends BasePlugin {
     // Check for ALT + C (or OPTION + C on Mac)
     if (event.altKey && (event.key === 'c' || event.key === 'C')) {
       event.preventDefault();
+      event.stopPropagation();
       this.toggleGhostVisibility();
     }
   }
@@ -226,7 +227,7 @@ export class GradeFeatureRulePlugin extends BasePlugin {
   private removeGhostIndicators(): void {
     const ghosts = document.querySelectorAll('.cassie-ghost-indicator');
     ghosts.forEach((ghost) => {
-      // Clean up tooltip from body
+      // Clean up tooltip from body before removing the ghost
       const ghostEl = ghost as any;
       if (ghostEl._tooltip && ghostEl._tooltip.parentNode) {
         ghostEl._tooltip.remove();
@@ -259,16 +260,19 @@ export class GradeFeatureRulePlugin extends BasePlugin {
   private createGhostIndicator(editButton: Element): HTMLDivElement {
     const container = document.createElement('div');
     container.className = 'cassie-ghost-indicator';
+    if (!this.ghostsVisible) {
+      container.classList.add('cassie-hidden');
+    }
     container.innerHTML = this.getGhostSvg();
 
     // Extract selector and create tooltip
     const selector = this.extractSelectorFromCell(editButton);
     const tooltip = this.createTooltip(selector);
 
-    // Append tooltip to body so it floats freely
+    // Append tooltip to body so it can float over everything
     document.body.appendChild(tooltip);
 
-    // Handle tooltip positioning and hover state
+    // Handle tooltip positioning and hover state via JavaScript
     this.setupTooltipInteraction(container, tooltip);
 
     // Store reference for cleanup
@@ -653,14 +657,6 @@ export class GradeFeatureRulePlugin extends BasePlugin {
    */
   private positionTooltip(tooltip: HTMLElement, ghostElement: HTMLElement): void {
     const ghostRect = ghostElement.getBoundingClientRect();
-
-    // Temporarily show tooltip to measure it
-    const wasVisible = tooltip.classList.contains('cassie-tooltip-visible');
-    if (!wasVisible) {
-      tooltip.style.opacity = '0';
-      tooltip.style.visibility = 'visible';
-    }
-
     const tooltipRect = tooltip.getBoundingClientRect();
 
     // Position to the right of the ghost
@@ -685,11 +681,5 @@ export class GradeFeatureRulePlugin extends BasePlugin {
 
     tooltip.style.left = `${left}px`;
     tooltip.style.top = `${top}px`;
-
-    // Reset temporary visibility
-    if (!wasVisible) {
-      tooltip.style.opacity = '';
-      tooltip.style.visibility = '';
-    }
   }
 }

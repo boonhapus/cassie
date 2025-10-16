@@ -1,12 +1,29 @@
 import { BasePlugin, PluginContext } from '../../core/plugin-loader';
 import { browser } from 'wxt/browser';
 
-const RESELECT_BUTTON_SELECTOR = 'button[data-cy="element-chooser-retag-button"]';
-
-// Selectors for gathering details for the screenshot overlay
-const FEATURE_NAME_SELECTOR = 'input[data-cy="feature-name"]';
-const PAGE_LOCATION_SELECTOR = '[data-cy="page-selection"] .is-checked .pendo-radio__label';
-const FEATURE_SELECTOR_RULE_SELECTOR = '.pendo-radio__selected-details-content';
+const SELECTORS = {
+  RESELECT_BUTTON: 'button[data-cy="element-chooser-retag-button"]',
+  FEATURE_NAME_INPUT: 'input[data-cy="feature-name"]',
+  PAGE_LOCATION_LABEL: '[data-cy="page-selection"] .is-checked .pendo-radio__label',
+  FEATURE_RULE_DETAILS: '.pendo-radio__selected-details-content',
+  // Pendo UI elements to hide during capture
+  DESIGNER_FRAME_ELEMENTS: [
+    '[data-v-app]',
+    '[data-cy="designer-header"]',
+    '[data-cy="designer-footer"]',
+    '[data-cy="designer-right-panel"]',
+    '.pendo-designer-overlay-sidebar',
+    'div[class*="pendo-overlay-container"]',
+    '.pendo-badge-container',
+    '.pendo-alert',
+    '.cassie-camera-button', // Hide our own button
+  ].join(', '),
+  PENDO_HIGHLIGHT_ELEMENTS: [
+    '[data-pendo-highlight]',
+    '[data-pendo-guide-highlight]',
+    '[data-pendo-tag-highlight]',
+  ].join(', '),
+};
 
 interface FeatureInfo {
   featureName: string;
@@ -55,7 +72,7 @@ export class FeatureSnapshotPlugin extends BasePlugin {
         return;
       }
 
-      const reselectButton = document.querySelector(RESELECT_BUTTON_SELECTOR);
+      const reselectButton = document.querySelector(SELECTORS.RESELECT_BUTTON);
 
       // If the target button exists and our button doesn't, add it.
       if (reselectButton && !this.cameraButton) {
@@ -73,7 +90,7 @@ export class FeatureSnapshotPlugin extends BasePlugin {
     });
     
     // Check once on activation in case the button is already on the page.
-    const initialButton = document.querySelector(RESELECT_BUTTON_SELECTOR);
+    const initialButton = document.querySelector(SELECTORS.RESELECT_BUTTON);
     if (initialButton) {
       this.addCameraButton(initialButton);
     }
@@ -143,9 +160,9 @@ export class FeatureSnapshotPlugin extends BasePlugin {
     const tabDetails = await browser.runtime.sendMessage({ action: 'getTabDetails' });
     
     return {
-        featureName: (document.querySelector(FEATURE_NAME_SELECTOR) as HTMLInputElement)?.value || 'N/A',
-        pendoPage: getElementText(PAGE_LOCATION_SELECTOR),
-        selectorRule: getElementText(FEATURE_SELECTOR_RULE_SELECTOR),
+        featureName: (document.querySelector(SELECTORS.FEATURE_NAME_INPUT) as HTMLInputElement)?.value || 'N/A',
+        pendoPage: getElementText(SELECTORS.PAGE_LOCATION_LABEL),
+        selectorRule: getElementText(SELECTORS.FEATURE_RULE_DETAILS),
         currentUrl: tabDetails.url || 'N/A',
         viewportSize: `${tabDetails.width} x ${tabDetails.height}`,
         timestamp: new Date().toLocaleString(undefined, { dateStyle: 'full', timeStyle: 'long' }),
@@ -155,22 +172,12 @@ export class FeatureSnapshotPlugin extends BasePlugin {
   private async hideDesignerOverlay(): Promise<void> {
     // Select all known Pendo UI elements that form the designer's "frame" or overlay
     // and hide them. Using !important to override Pendo's own styles.
-    document.querySelectorAll(
-      '[data-v-app], ' + // Main Vue app elements
-      '[data-cy="designer-header"], ' + // Pendo designer header
-      '[data-cy="designer-footer"], ' + // Pendo designer footer
-      '[data-cy="designer-right-panel"], ' + // Pendo designer right panel (e.g., Notifications)
-      '.pendo-designer-overlay-sidebar, ' + // Left sidebar
-      'div[class*="pendo-overlay-container"], ' + // General overlay containers
-      '.pendo-badge-container, ' + // Floating badges
-      '.pendo-alert, ' + // Any alert messages (like "Unsaved changes")
-      '.cassie-camera-button' // Our own button
-    ).forEach(el => {
+    document.querySelectorAll(SELECTORS.DESIGNER_FRAME_ELEMENTS).forEach(el => {
         (el as HTMLElement).style.setProperty('display', 'none', 'important');
     });
 
     // Also remove any highlighting or outlines Pendo might add to elements being tagged
-    document.querySelectorAll('[data-pendo-highlight], [data-pendo-guide-highlight], [data-pendo-tag-highlight]').forEach(el => {
+    document.querySelectorAll(SELECTORS.PENDO_HIGHLIGHT_ELEMENTS).forEach(el => {
         (el as HTMLElement).style.setProperty('outline', 'none', 'important');
         (el as HTMLElement).style.setProperty('box-shadow', 'none', 'important');
     });
@@ -184,22 +191,12 @@ export class FeatureSnapshotPlugin extends BasePlugin {
 
   private async showDesignerOverlay(): Promise<void> {
     // Restore visibility of hidden Pendo UI elements
-    document.querySelectorAll(
-      '[data-v-app], ' +
-      '[data-cy="designer-header"], ' +
-      '[data-cy="designer-footer"], ' +
-      '[data-cy="designer-right-panel"], ' +
-      '.pendo-designer-overlay-sidebar, ' +
-      'div[class*="pendo-overlay-container"], ' +
-      '.pendo-badge-container, ' +
-      '.pendo-alert, ' +
-      '.cassie-camera-button'
-    ).forEach(el => {
+    document.querySelectorAll(SELECTORS.DESIGNER_FRAME_ELEMENTS).forEach(el => {
         (el as HTMLElement).style.setProperty('display', '', 'important'); // Restore to default display
     });
 
     // Restore any outlines/shadows (though generally Pendo re-applies these)
-    document.querySelectorAll('[data-pendo-highlight], [data-pendo-guide-highlight], [data-pendo-tag-highlight]').forEach(el => {
+    document.querySelectorAll(SELECTORS.PENDO_HIGHLIGHT_ELEMENTS).forEach(el => {
         (el as HTMLElement).style.removeProperty('outline');
         (el as HTMLElement).style.removeProperty('box-shadow');
     });
