@@ -6,3 +6,9 @@ interface ImportMeta {
     options?: { eager?: boolean }
   ): Record<string, T>;
 }
+
+// Allow importing CSS files as raw strings
+declare module '*.css?raw' {
+  const content: string;
+  export default content;
+}

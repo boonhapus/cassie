@@ -1,24 +1,54 @@
 /**
- * Cassie Logger Utility
+ * Cassie Logger - Provides consistent logging with filterable prefix
  *
- * Provides a standardized logger for all parts of the extension.
+ * Format: [cassie.{module|plugin.id}.{function}]
+ * Example: [cassie.background.initialize]
+ * Example: [cassie.plugin.green-border.initialize]
+ *
+ * Usage: In Chrome DevTools console, filter by "[cassie" to see only Cassie logs
  */
-
-export interface Logger {
-  log(...args: any[]): void;
-  warn(...args: any[]): void;
-  error(...args: any[]): void;
-}
 
 /**
- * Creates a new logger instance with a specific context name.
- * @param context The context name to be prefixed to all log messages (e.g., 'Background', 'Popup', plugin ID).
- * @returns A logger object with log, warn, and error methods.
+ * Creates a prefixed logger for a specific module or plugin
+ * @param context The context (e.g., "background", "content", "popup", or "plugin.{id}")
  */
-export function createLogger(context: string): Logger {
+function createLogger(context: string) {
+  const makePrefix = (fn?: string) => {
+    const parts = ['cassie', context];
+    if (fn) parts.push(fn);
+    return `[${parts.join('.')}]`;
+  };
+
   return {
-    log: (...args: any[]) => console.log(`[Cassie:${context}]`, ...args),
-    warn: (...args: any[]) => console.warn(`[Cassie:${context}]`, ...args),
-    error: (...args: any[]) => console.error(`[Cassie:${context}]`, ...args),
+    log: (fn: string, ...args: any[]) => {
+      console.log(makePrefix(fn), ...args);
+    },
+
+    info: (fn: string, ...args: any[]) => {
+      console.info(makePrefix(fn), ...args);
+    },
+
+    warn: (fn: string, ...args: any[]) => {
+      console.warn(makePrefix(fn), ...args);
+    },
+
+    error: (fn: string, ...args: any[]) => {
+      console.error(makePrefix(fn), ...args);
+    },
+
+    debug: (fn: string, ...args: any[]) => {
+      console.debug(makePrefix(fn), ...args);
+    },
+
+    group: (fn: string) => {
+      console.group(makePrefix(fn));
+    },
+
+    groupEnd: () => {
+      console.groupEnd();
+    },
   };
 }
+
+// Export factory function for creating loggers
+export { createLogger };

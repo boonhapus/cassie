@@ -1,52 +1,54 @@
 import { defineContentScript } from 'wxt/sandbox';
 import { browser } from 'wxt/browser';
-import { getRegistry } from '../core/plugin-loader';
-import { gradeFeatureRuleManifest } from '../plugins/grade-feature-rule/manifest';
-import { featureSnapshotManifest } from '../plugins/feature-snapshot/manifest';
+import { type PluginManifest, PluginBase } from '../core/plugin';
 import { createLogger } from '../core/logger';
-import '../core/brand.css';
+
+const logger = createLogger('content');
+
 
 export default defineContentScript({
-  matches: ['*://*.pendo.io/*', '*://pendo.io/*'],
-  allFrames: true,
+  matches: ['<all_urls>'],
   runAt: 'document_idle',
+  allFrames: true,
 
-  async main() {
-    const isInIframe = window.self !== window.top;
-    const frameContext = isInIframe ? 'iframe' : 'top-level';
-    const logger = createLogger(`ContentScript:${frameContext}`);
-    
-    logger.log(`Loader starting at ${window.location.href}`);
+  async main(ctx) {
+    logger.log('main', `Running in frame: ${window.location.href}`);
 
-    // 1. Register all possible plugins with a local registry.
-    const registry = getRegistry();
-    if (registry.getAllPlugins().length === 0) {
-      registry.register(gradeFeatureRuleManifest);
-      registry.register(featureSnapshotManifest);
-    }
-    
+    // INJECT THEME CSS VARIABLES INTO THE PAGE
     try {
-      // 2. Ask the background script which plugins should be activated for this specific frame's URL.
-      const pluginsToActivate = await browser.runtime.sendMessage({
-        action: 'getPluginsForUrl',
-        url: window.location.href,
-      });
+      const themeCss = await import('../core/theme.css?raw');
+      const styleElement = document.createElement('style');
+      styleElement.textContent = themeCss.default;
+      styleElement.setAttribute('data-cassie', 'theme');
+      document.head.appendChild(styleElement);
+    } catch (err) {
+      logger.error('main', 'Failed to inject theme CSS:', err);
+    }
 
-      if (pluginsToActivate && pluginsToActivate.length > 0) {
-        logger.log(`Received command to activate:`, pluginsToActivate);
-        // 3. Activate only the plugins the background script approved.
-        for (const pluginId of pluginsToActivate) {
-          const plugin = registry.getPlugin(pluginId);
-          if (plugin && plugin.state !== 'active') {
-            await registry.initialize(pluginId);
-            await registry.activate(pluginId);
-          }
-        }
-      } else {
-        logger.log(`No plugins to activate for this frame.`);
+    // ASK THE BACKGROUND SCRIPT FOR MANIFESTS OF ACTIVE PLUGINS FOR THIS URL.
+    const activePluginManifests: PluginManifest[] = await browser.runtime.sendMessage({
+      type: 'GET_ACTIVE_PLUGINS_FOR_CONTEXT',
+      payload: { url: window.location.href },
+    });
+
+    if (!activePluginManifests || activePluginManifests.length === 0) {
+      return;
+    }
+
+    logger.log('main', `Initializing plugins:`, activePluginManifests.map((m) => m.name));
+
+    // INITIALIZE EACH PLUGIN
+    for (const manifest of activePluginManifests) {
+      try {
+        const module = await import(`../plugins/${manifest.id}/plugin.ts`);
+        const plugin: PluginBase = new module.default(manifest);
+
+        // Inject styles and initialize plugin
+        await plugin.injectStyles();
+        await plugin.initialize();
+      } catch (err) {
+        logger.error('main', `Failed to load plugin "${manifest.name}":`, err);
       }
-    } catch (error) {
-      logger.error(`Error communicating with background script. This may happen if the extension was just reloaded.`, error);
     }
   },
 });

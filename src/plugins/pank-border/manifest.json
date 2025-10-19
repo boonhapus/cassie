@@ -1,0 +1,7 @@
+{
+  "id": "pank-border",
+  "name": "Pank Border",
+  "description": "Adds a 5px pank border to all sites.",
+  "version": "1.0.0",
+  "styles": "./styles.css"
+}
