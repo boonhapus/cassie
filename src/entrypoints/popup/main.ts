@@ -21,14 +21,10 @@ function createPluginCard(manifest: PluginManifest, enabled: boolean): HTMLEleme
 
   wrapper.innerHTML = `
     <wa-card class="plugin-card">
-      <div slot="header" class="card-header">
-        <div class="card-title-wrapper">
-          <strong>${manifest.name}</strong>
-          <span class="card-version">v${manifest.version}</span>
-        </div>
-        <wa-switch id="toggle-${manifest.id}" ${enabled ? 'checked' : ''}></wa-switch>
-      </div>
-      <div>${manifest.description}</div>
+      <strong slot="header">${manifest.name}</strong>
+      <span slot="header" class="card-version">v${manifest.version}</span>
+      <div slot="header" class="card-description">${manifest.description}</div>
+      <wa-switch slot="header" id="toggle-${manifest.id}" ${enabled ? 'checked' : ''}></wa-switch>
     </wa-card>
   `;
 
@@ -67,17 +63,6 @@ async function renderPluginList() {
     await browser.runtime.sendMessage({ type: 'GET_ALL_PLUGINS' });
 
   pluginListContainer.innerHTML = '';
-
-  if (!allPlugins || allPlugins.length === 0) {
-    pluginListContainer.innerHTML = `
-      <div class="empty-state">
-        <div class="empty-icon">📦</div>
-        <h3 class="empty-title">No plugins found</h3>
-        <p class="empty-description">Add plugins to get started</p>
-      </div>
-    `;
-    return;
-  }
 
   for (const { manifest, enabled } of allPlugins) {
     const card = createPluginCard(manifest, enabled);
