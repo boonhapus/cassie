@@ -1,17 +1,22 @@
 body {
   width: 400px;
-  min-height: 200px;
+  min-height: 350px;
   max-height: 800px;
   margin: 0;
-  padding: 0;
   font-family: var(--cassie-font-family);
   background: var(--cassie-white);
+
+  /* Stack children in a single column --> .popup-container */
+  display: flex;
+  flex-direction: column;
 }
 
 .popup-container {
+  /* Ensure the popup takes the full height */
+  flex-grow: 1;
+
   display: grid;
   grid-template-rows: auto 1fr auto;
-  height: 100%;
 }
 
 /* Modern minimal header */
@@ -21,14 +26,22 @@ body {
 }
 
 #header > h1 {
+  margin: var(--cassie-spacing-sm) var(--cassie-spacing-md);
+
   font-size: var(--cassie-font-size-title);
   font-weight: 700;
-  margin: var(--cassie-spacing-md) var(--cassie-spacing-md) 0;
+  text-transform: lowercase;
+  letter-spacing: 0.05rem;
+
+  /* Prettier title gradient */
   background: linear-gradient(135deg, var(--cassie-pink) 0%, var(--cassie-purple) 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
   background-clip: text;
-  letter-spacing: -0.02em;
+  -webkit-text-fill-color: transparent;
+}
+
+#header #text-ghost {
+  font-size: calc(var(--cassie-font-size-title) * .75);
+  letter-spacing: 0;
 }
 
 #header > p {
@@ -184,13 +197,14 @@ wa-switch:focus-visible::part(control) {
   background: var(--cassie-muted-foreground);
 }
 
-/* Clean footer */
 #footer {
   border-top: 1px solid var(--cassie-border);
   background: var(--cassie-white);
-  text-align: center;
-  font-size: var(--cassie-font-size-small);
+
   color: var(--cassie-muted-foreground);
+  font-size: var(--cassie-font-size-small);
+  font-weight: 600;
+
   display: flex;
   align-items: center;
   justify-content: center;
@@ -198,7 +212,7 @@ wa-switch:focus-visible::part(control) {
 }
 
 #footer > * {
-  margin: var(--cassie-spacing-md) 0;
+  margin: var(--cassie-spacing-md) 0 var(--cassie-spacing-sm);
 }
 
 #footer > .separator {
@@ -208,16 +222,9 @@ wa-switch:focus-visible::part(control) {
 #footer a {
   color: var(--cassie-purple);
   text-decoration: none;
-  font-weight: 500;
   transition: all 0.2s ease;
 }
 
 #footer a:hover {
   color: var(--cassie-pink);
-}
-
-#footer a:focus-visible {
-  outline: 2px solid var(--cassie-ring);
-  outline-offset: 2px;
-  border-radius: 2px;
 }

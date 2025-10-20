@@ -11,7 +11,8 @@ const logger = createLogger('PluginRegistry');
  * Handles plugin discovery, instantiation, and enabled/disabled state.
  */
 export class PluginRegistry {
-  // Map of all discovered plugin instances (regardless of enabled state)
+
+  /** Map of all discovered plugin instances (regardless of enabled state) */
   private plugins = new Map<string, PluginBase>();
 
   /**
@@ -30,10 +31,6 @@ export class PluginRegistry {
    */
   private async createPlugin(manifest: PluginManifest): Promise<PluginBase | null> {
     try {
-      if (manifest.id === 'example-pank-border') {
-        return null;
-      }
-
       const module = await import(`../plugins/${manifest.id}/plugin.ts`);
       const PluginClass = module.default;
       const plugin: PluginBase = new PluginClass(manifest);
@@ -110,6 +107,7 @@ export class PluginRegistry {
    */
   async togglePlugin(pluginId: string, enabled: boolean): Promise<void> {
     const plugin = this.plugins.get(pluginId);
+
     if (plugin) {
       await plugin.setEnabled(enabled);
     }

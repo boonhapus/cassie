@@ -17,6 +17,9 @@ export default class PankBorder extends PluginBase {
 
     // Give it a unique ID to apply styles and to find it later
     this.borderElement.id = '_cassie-plugin--border-overlay';
+    
+    // Give it the cassie signature glow
+    this.borderElement.classList.add('_cassie-spooky-glow');
 
     // Add it to the page
     document.body.appendChild(this.borderElement);

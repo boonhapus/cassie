@@ -1,5 +1,8 @@
 import { type WxtStorageItem } from 'wxt/storage';
 import { storage } from 'wxt/storage';
+import { createLogger } from './logger';
+
+const logger = createLogger('pluginBase');
 
 /**
  * Defines the structure for a plugin's manifest.json file.
@@ -16,6 +19,9 @@ export interface PluginManifest {
 
   /** Semantic version of the plugin (e.g., "1.0.0") */
   version: string;
+
+  /** One of: public, beta, example */
+  releaseChannel: 'public' | 'beta' | 'example';
 
   /** Relative path to the background.ts file containing background script logic */
   background?: string;
@@ -47,6 +53,7 @@ export abstract class PluginBase {
   public manifest: PluginManifest;
   private _enabled: boolean = false;
 
+  /** Keep around a reference to the element so it's simpler to remove on teardown. */
   private styleElement?: HTMLStyleElement;
 
   constructor(manifest: PluginManifest) {
@@ -75,6 +82,7 @@ export abstract class PluginBase {
    */
   async loadEnabledState(): Promise<void> {
     const states = await pluginStatesStorage.getValue();
+
     // Default to false (disabled) if not found in storage
     this._enabled = states[this.manifest.id] ?? false;
   }
@@ -106,7 +114,7 @@ export abstract class PluginBase {
       this.styleElement.setAttribute('data-plugin', this.manifest.id);
       document.head.appendChild(this.styleElement);
     } catch (err) {
-      console.error(`Failed to inject styles for plugin "${this.manifest.name}":`, err);
+      logger.error(`Failed to inject styles for plugin "${this.manifest.name}":`, err);
     }
   }
 
@@ -129,6 +137,7 @@ export abstract class PluginBase {
 
   /**
    * Contains the logic to run when the plugin is activated.
+   * This is called for every page and iFrame that's qualified by .shouldRunInContext().
    */
   abstract initialize(): Promise<void>;
 

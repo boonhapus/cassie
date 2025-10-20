@@ -22,7 +22,7 @@ function createPluginCard(manifest: PluginManifest, enabled: boolean): HTMLEleme
   wrapper.innerHTML = `
     <wa-card class="plugin-card">
       <strong slot="header">${manifest.name}</strong>
-      <span slot="header" class="card-version">v${manifest.version}</span>
+      <span slot="header" class="card-version">${manifest.releaseChannel} v${manifest.version}</span>
       <div slot="header" class="card-description">${manifest.description}</div>
       <wa-switch slot="header" id="toggle-${manifest.id}" ${enabled ? 'checked' : ''}></wa-switch>
     </wa-card>
