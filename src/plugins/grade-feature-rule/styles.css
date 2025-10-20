@@ -1,0 +1,46 @@
+._cassie-plugin--tooltip-wrapper {
+  --_cassie-ghost-size: 2rem;
+
+  /* POSITION TO THE LEFT OF THE SELECTOR RULE */
+  position: absolute;
+  left: calc(-1 * var(--_cassie-ghost-size));
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+
+._cassie-plugin--cassie-indicator {
+  --_cassie-ghost-size: 2rem;
+
+  font-size: var(--_cassie-ghost-size);
+
+  /* GIVE CASSIE HER PINK COLOR */
+  background: var(--cassie-pink);
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+
+  /* MAKE IT UNSELECTABLE EVEN THOUGH IT'S TEXT */
+  user-select: none;
+  cursor: help;
+}
+
+._cassie-plugin--tooltip {
+  position: absolute;
+
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  margin-bottom: 8px;
+  color: white;
+  background: var(--cassie-purple);
+
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.2s ease, visibility 0.2s ease;
+  transition-delay: 0.5s;
+}
+
+._cassie-plugin--tooltip-wrapper:hover ._cassie-plugin--tooltip {
+  opacity: 1;
+  visibility: visible;
+  transition-delay: 0s;
+}

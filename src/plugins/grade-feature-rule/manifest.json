@@ -1,0 +1,8 @@
+{
+  "id": "grade-feature-rule",
+  "name": "Grade Feature Rules",
+  "description": "Analyzes Pendo Feature rules for how stable the CSS selector is.",
+  "version": "1.0.0",
+  "releaseChannel": "public",
+  "styles": "./styles.css"
+}
