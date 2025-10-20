@@ -18,8 +18,10 @@ export default defineContentScript({
     try {
       const themeCss = await import('../core/theme.css?raw');
       const styleElement = document.createElement('style');
+
       styleElement.textContent = themeCss.default;
       styleElement.setAttribute('data-cassie', 'theme');
+
       document.head.appendChild(styleElement);
     } catch (err) {
       logger.error('main', 'Failed to inject theme CSS:', err);
@@ -43,7 +45,6 @@ export default defineContentScript({
         const module = await import(`../plugins/${manifest.id}/plugin.ts`);
         const plugin: PluginBase = new module.default(manifest);
 
-        // Inject styles and initialize plugin
         await plugin.injectStyles();
         await plugin.initialize();
       } catch (err) {

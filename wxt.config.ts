@@ -13,10 +13,9 @@ export default defineConfig({
     description: 'A browser extension to boo-st your Pendo!',
     permissions: ['storage', 'activeTab'],
 
-    // REQUIRED TO RUN ON ALL PENDO URLS.
+    // REQUIRED TO RUN ON ALL CLIENT URLS WHEN DESIGNER IS ACTIVE.
+    // REALISTICALLY:
+    // ["*://*.pendo.io", "*://*.designer.html"]
     host_permissions: ['<all_urls>'],
-    // host_permissions: ['*://*.pendo.io/*', '*://pendo.io/*'],
-    // OPTIONAL TO RUN ON ALL CLIENT URLS WHEN DESIGNER IS ACTIVE.
-    // optional_host_permissions: ["*://*/*"],
   },
 });
