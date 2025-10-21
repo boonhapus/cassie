@@ -4,5 +4,8 @@
   "description": "Analyzes Pendo Feature rules for how stable the CSS selector is.",
   "version": "1.0.0",
   "releaseChannel": "public",
+  "matches": [
+    "https://app.pendo.io/s/*/features/*"
+  ],
   "styles": "./styles.css"
 }

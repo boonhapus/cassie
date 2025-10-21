@@ -87,15 +87,35 @@ export abstract class PluginBase {
     this._enabled = states[this.manifest.id] ?? false;
   }
 
-  /**
-   * Helper function to test if a URL contains any of the given strings.
-   * Simple substring matching - no wildcards or regex.
+/**
+   * Helper function to test if a URL matches any of the given patterns.
+   * Supports wildcard matching using asterisks (*) as wildcards.
+   * All patterns are matched against the *entire* URL.
+   *
    * @param url The URL to test.
-   * @param patterns Array of strings to look for in the URL.
+   * @param patterns Array of patterns to match against the URL. Use asterisk as wildcard.
    */
   protected urlMatches(url: string, patterns?: string[]): boolean {
-    if (!patterns || patterns.length === 0) return false;
-    return patterns.some(pattern => url.includes(pattern));
+    if (!patterns?.length) {
+      return false;
+    }
+
+    // This regex matches all special regex characters *except* the asterisk
+    const escapeRegex = /[.+?^${}()|[\]\\]/g;
+
+    return patterns.some(pattern => {
+      // 1. Escape all special regex chars (except *)
+      // 2. Convert all * into the regex wildcard '.*'
+      const regexPattern = pattern
+        .replace(escapeRegex, '\\$&')
+        .replace(/\*/g, '.*');
+
+      // 2. Create a single regex, anchored to the start (^) and end ($).
+      // This ensures the *entire* URL must match the pattern.
+      const regex = new RegExp(`^${regexPattern}$`);
+      
+      return regex.test(url);
+    });
   }
 
   /**
