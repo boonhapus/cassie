@@ -56,7 +56,7 @@ export default class GradeFeatureRule extends PluginBase {
   private observer: MutationObserver | null = null;
 
   shouldRunInContext(url: string): boolean {
-    return true;
+    return this.urlMatches(url, this.manifest.matches);
   }
 
   async initialize(): Promise<void> {
@@ -110,6 +110,7 @@ export default class GradeFeatureRule extends PluginBase {
   }
 
   private setupCassieIndicator(featureRuleContainer: Element): HTMLDivElement {
+    const userDefinedSelector = featureRuleContainer.textContent.trim();
     const wrapper = document.createElement('div');
 
     wrapper.className = '_cassie-plugin--tooltip-wrapper';
@@ -120,7 +121,6 @@ export default class GradeFeatureRule extends PluginBase {
     cassieGhost.className = CASSIE_GHOST_INDICATOR;
 
     // SET UP THE TOOLTIP.
-    const userDefinedSelector = featureRuleContainer.textContent.trim();
     const cassieGradedTooltip = this.setupGradedTooltip(userDefinedSelector);
 
     // ATTACH THE TOOLTIP TO THE DOM.
