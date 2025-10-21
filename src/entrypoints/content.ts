@@ -12,8 +12,6 @@ export default defineContentScript({
   allFrames: true,
 
   async main(ctx) {
-    logger.log('main', `Running in frame: ${window.location.href}`);
-
     // INJECT THEME CSS VARIABLES INTO THE PAGE
     try {
       const themeCss = await import('../core/theme.css?raw');

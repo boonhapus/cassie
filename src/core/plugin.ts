@@ -23,11 +23,11 @@ export interface PluginManifest {
   /** One of: public, beta, example */
   releaseChannel: 'public' | 'beta' | 'example';
 
-  /** Relative path to the background.ts file containing background script logic */
-  background?: string;
-
   /** Array of URL patterns (glob or regex) to match against for content script injection */
   matches?: string[];
+  
+  /** Relative path to the background.ts file containing background script logic */
+  background?: string;
 
   /** Relative path to the styles.css file for plugin-specific styling */
   styles?: string;
