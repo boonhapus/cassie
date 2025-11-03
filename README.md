@@ -1,6 +1,10 @@
-# Cassie 👻 - Pendo Extension
+<div align="center">
+  <img src="docs/cassie-logo.png" alt="Cassie Logo" width="200"/>
 
-**boo-st your Pendo journey**
+  # Cassie 👻 - Pendo Extension
+
+  **boo-st your Pendo journey**
+</div>
 
 Cassie is a browser extension designed to enhance your Pendo experience with helpful tools and analysis, delivered through a friendly ghost.
 

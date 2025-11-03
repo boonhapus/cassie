@@ -1,11 +1,11 @@
 import { defineConfig } from 'wxt';
-import { copyFileSync, mkdirSync } from 'fs';
-import { resolve } from 'path';
 
 // https://wxt.dev/api/config.html
 export default defineConfig({
   srcDir: 'src',
   outDir: '.output',
+
+  modules: ['@wxt-dev/auto-icons'],
 
   manifest: {
     name: 'Cassie',
