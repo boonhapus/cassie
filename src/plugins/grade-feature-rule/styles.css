@@ -1,76 +1,33 @@
-/* Grade Feature Rule Plugin - Styles */
+._cassie-plugin--tooltip-wrapper {
+  --_cassie-ghost-size: 2rem;
 
-:root {
-  --cassie-pink: #ff4876;
-  --cassie-pink-glow: rgba(255, 72, 118, 0.6);
-  --cassie-pink-soft: rgba(255, 72, 118, 0.1);
-}
-
-/* Ghost pulsing glow animation */
-@keyframes cassie-glow-pulse {
-  0%,
-  100% {
-    filter: drop-shadow(0 0 2px var(--cassie-pink)) drop-shadow(0 0 4px var(--cassie-pink-glow));
-    opacity: 1;
-  }
-  50% {
-    filter: drop-shadow(0 0 4px var(--cassie-pink)) drop-shadow(0 0 8px var(--cassie-pink-glow))
-      drop-shadow(0 0 12px var(--cassie-pink-glow));
-    opacity: 0.85;
-  }
-}
-
-/* Spooky blink animation for eyes */
-@keyframes cassie-eye-blink {
-  0%,
-  90%,
-  100% {
-    opacity: 1;
-  }
-  93%,
-  97% {
-    opacity: 0;
-  }
-}
-
-/* Ghost indicator container */
-.cassie-ghost-indicator {
-  /* Position relative to parent td */
+  /* POSITION TO THE LEFT OF THE SELECTOR RULE */
   position: absolute;
-  width: 20px;
-  height: 24px;
-  left: -30px;
+  left: calc(-1 * var(--_cassie-ghost-size));
   top: 50%;
-  z-index: 10000;
+  transform: translate(-50%, -50%);
+}
+
+._cassie-plugin--cassie-indicator {
+  --_cassie-ghost-size: 2rem;
+
+  font-size: var(--_cassie-ghost-size);
+
+  /* GIVE CASSIE HER PINK COLOR */
+  background: var(--cassie-pink);
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+
+  /* MAKE IT UNSELECTABLE EVEN THOUGH IT'S TEXT */
+  user-select: none;
   cursor: help;
-  pointer-events: auto;
-
-  /* Vertical centering with floating animation */
-  /* Use cassie-float-centered animation which preserves the -50% vertical offset */
-  animation: cassie-float-centered 3s ease-in-out infinite, cassie-glow-pulse 2s ease-in-out infinite;
 }
 
-.cassie-ghost-indicator:hover {
-  animation-play-state: paused;
-  transform: translateY(-50%) scale(1.15) !important;
-}
-
-/* Make the ghost eyes blink */
-.cassie-ghost-indicator svg circle {
-  animation: cassie-eye-blink 4s ease-in-out infinite;
-}
-
-.cassie-ghost-indicator svg circle:nth-of-type(2) {
-  animation-delay: 0.1s;
-}
-
-/* Tooltip styling */
-.cassie-tooltip {
+._cassie-plugin--tooltip {
   position: fixed;
   left: auto;
   top: auto;
   transform: none;
-  margin-left: 15px;
 
   /* Layout */
   padding: 0;
@@ -100,16 +57,17 @@
   visibility: hidden;
   transition: opacity 0.2s ease, visibility 0.2s ease;
   pointer-events: none;
-  z-index: 2147483647; /* Maximum z-index value */
+  z-index: 2147483647;
 }
 
-/* When tooltip is visible, enable pointer events */
-.cassie-tooltip.cassie-tooltip-visible {
+._cassie-plugin--tooltip._cassie-plugin--tooltip-visible {
+  opacity: 1;
+  visibility: visible;
   pointer-events: auto;
 }
 
 /* Tooltip header with score and grade */
-.cassie-tooltip-header {
+._cassie-plugin--tooltip-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -120,7 +78,7 @@
   flex-shrink: 0;
 }
 
-.cassie-tooltip-score {
+._cassie-plugin--tooltip-score {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -130,113 +88,42 @@
   font-weight: 700;
   font-size: 15px;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
-  background-color: var(--cassie-score-bg, var(--cassie-pink));
 }
 
-.cassie-score-indicator {
+._cassie-plugin--score-indicator {
   font-size: 18px;
   line-height: 1;
   filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.3));
 }
 
-.cassie-score-value {
+._cassie-plugin--score-value {
   font-size: 16px;
   font-weight: 700;
   letter-spacing: 0.5px;
 }
 
-.cassie-tooltip-grade {
+._cassie-plugin--tooltip-grade {
   font-weight: 600;
   font-size: 14px;
   color: #1a202c;
 }
 
 /* Selector display */
-.cassie-tooltip-selector {
+._cassie-plugin--tooltip-selector {
   padding: 12px 16px;
   background: #f7fafc;
   border-bottom: 1px solid rgba(255, 72, 118, 0.1);
   flex-shrink: 0;
-  position: relative;
 }
 
-.cassie-selector-container {
-  position: relative;
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-}
-
-.cassie-copy-button {
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  background: white;
-  border: 1px solid #cbd5e0;
-  border-radius: 4px;
-  width: 28px;
-  height: 28px;
-  cursor: pointer;
-  font-size: 14px;
-  color: #4a5568;
-  transition: all 0.2s ease;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1;
-  line-height: 1;
-}
-
-.cassie-copy-button:hover {
-  background: var(--cassie-pink);
-  color: white;
-  border-color: var(--cassie-pink);
-  box-shadow: 0 2px 4px rgba(255, 72, 118, 0.3);
-}
-
-.cassie-copy-button:active {
-  transform: scale(0.95);
-}
-
-.cassie-copy-button.copied {
-  background: #10b981;
-  color: white;
-  border-color: #10b981;
-}
-
-.cassie-copy-icon {
-  font-size: 14px;
-  line-height: 1;
-}
-
-.cassie-copy-text {
-  display: none;
-}
-
-/* Baseline score display */
-.cassie-tooltip-baseline {
-  padding: 10px 16px;
-  background: #fef3c7;
-  border-bottom: 1px solid rgba(255, 72, 118, 0.1);
-  font-size: 12px;
-  color: #78350f;
-  text-align: center;
-  flex-shrink: 0;
-}
-
-.cassie-tooltip-baseline strong {
-  font-weight: 700;
-  color: #92400e;
-}
-
-.cassie-tooltip-selector code {
+._cassie-plugin--tooltip-selector code {
   display: block;
   font-family: 'SF Mono', Monaco, 'Cascadia Code', 'Roboto Mono', Consolas, 'Courier New', monospace;
   font-size: 11px;
   line-height: 1.6;
   color: #2d3748;
   background: white;
-  padding: 8px 32px 8px 10px;
+  padding: 8px 10px;
   border-radius: 4px;
   border: 1px solid #e2e8f0;
   word-wrap: break-word;
@@ -246,50 +133,67 @@
   overflow-y: auto;
 }
 
+/* Baseline score display */
+._cassie-plugin--tooltip-baseline {
+  padding: 10px 16px;
+  background: #fef3c7;
+  border-bottom: 1px solid rgba(255, 72, 118, 0.1);
+  font-size: 12px;
+  color: #78350f;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+._cassie-plugin--tooltip-baseline strong {
+  font-weight: 700;
+  color: #92400e;
+}
+
 /* Rules section */
-.cassie-tooltip-rules {
+._cassie-plugin--tooltip-rules {
   padding: 12px 16px;
-  overflow-y: auto;
+  max-height: 250px;
+  overflow-y: scroll;
   flex: 1;
   min-height: 0;
 }
 
 /* Individual rule item */
-.cassie-rule-item {
+._cassie-plugin--rule-item {
   display: block;
   padding: 6px 0;
   margin-bottom: 4px;
 }
 
 /* Rule main row (icon, label, points) */
-.cassie-rule-main {
+._cassie-plugin--rule-main {
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
 /* Inactive rules (didn't apply) */
-.cassie-rule-item.cassie-rule-inactive {
+._cassie-plugin--rule-item._cassie-plugin--rule-inactive {
   opacity: 0.4;
 }
 
-.cassie-rule-item.cassie-rule-inactive .cassie-rule-label {
+._cassie-plugin--rule-item._cassie-plugin--rule-inactive ._cassie-plugin--rule-label {
   color: #64748b;
 }
 
-.cassie-rule-icon {
+._cassie-plugin--rule-icon {
   font-size: 12px;
   flex-shrink: 0;
 }
 
-.cassie-rule-label {
+._cassie-plugin--rule-label {
   flex: 1;
   font-weight: 500;
   font-size: 12px;
   color: #2d3748;
 }
 
-.cassie-rule-points {
+._cassie-plugin--rule-points {
   font-weight: 600;
   font-size: 11px;
   padding: 2px 6px;
@@ -297,22 +201,22 @@
   flex-shrink: 0;
 }
 
-.cassie-rule-points.bonus {
+._cassie-plugin--rule-points.bonus {
   color: #047857;
   background: #d1fae5;
 }
 
-.cassie-rule-points.penalty {
+._cassie-plugin--rule-points.penalty {
   color: #b91c1c;
   background: #fee2e2;
 }
 
-.cassie-rule-points.neutral {
+._cassie-plugin--rule-points.neutral {
   color: #64748b;
   background: #f1f5f9;
 }
 
-.cassie-rule-description {
+._cassie-plugin--rule-description {
   font-size: 11px;
   color: #64748b;
   margin-left: 20px;
@@ -320,86 +224,52 @@
   line-height: 1.4;
 }
 
-/* Scrollbar styling for rules section */
-.cassie-tooltip-rules::-webkit-scrollbar {
+._cassie-plugin--tooltip-rules::-webkit-scrollbar {
   width: 6px;
 }
 
-.cassie-tooltip-rules::-webkit-scrollbar-track {
+._cassie-plugin--tooltip-rules::-webkit-scrollbar-track {
   background: #f1f5f9;
   border-radius: 3px;
 }
 
-.cassie-tooltip-rules::-webkit-scrollbar-thumb {
+._cassie-plugin--tooltip-rules::-webkit-scrollbar-thumb {
   background: var(--cassie-pink);
   border-radius: 3px;
 }
 
-.cassie-tooltip-rules::-webkit-scrollbar-thumb:hover {
+._cassie-plugin--tooltip-rules::-webkit-scrollbar-thumb:hover {
   background: #e63d67;
 }
 
-/* Show tooltip when visible class is added */
-.cassie-tooltip.cassie-tooltip-visible {
-  opacity: 1 !important;
-  visibility: visible !important;
+/*  */
+._cassie-plugin--tooltip-selector {
+  display: flex;
+  justify-content: space-between; /* Pushes button to the right */
+  align-items: center;
+  gap: 8px; /* Adds space between code and button */
 }
 
-/* Tooltip glow animation on hover */
-@keyframes cassie-tooltip-glow {
-  0%,
-  100% {
-    box-shadow: 0 0 0 1px rgba(255, 72, 118, 0.1), 0 0 12px var(--cassie-pink-glow),
-      0 0 20px rgba(255, 72, 118, 0.3), 0 4px 12px rgba(0, 0, 0, 0.15);
-  }
-  50% {
-    box-shadow: 0 0 0 1px rgba(255, 72, 118, 0.2), 0 0 16px var(--cassie-pink-glow),
-      0 0 28px rgba(255, 72, 118, 0.4), 0 4px 16px rgba(0, 0, 0, 0.2);
-  }
+._cassie-plugin--tooltip-selector code {
+  /* Allow the code to wrap if it's too long */
+  white-space: pre-wrap;
+  word-break: break-all;
+  flex-grow: 1; /* Allows code to take up available space */
 }
 
-.cassie-ghost-indicator:hover .cassie-tooltip {
-  animation: cassie-tooltip-glow 2s ease-in-out infinite;
+._cassie-plugin--copy-icon {
+  cursor: pointer;
+  font-size: 16px; /* Adjust as needed */
+  user-select: none; /* Prevent text selection */
+  flex-shrink: 0; /* Prevent button from shrinking */
+  padding: 2px;
+  border-radius: 4px;
 }
 
-/* Ensure tooltip doesn't get cut off */
-.cassie-ghost-indicator:hover {
-  overflow: visible !important;
+._cassie-plugin--copy-icon:hover {
+  background-color: rgba(0, 0, 0, 0.05);
 }
 
-/* Make parent table cell overflow visible when needed */
-td:has(.cassie-ghost-indicator:hover) {
-  overflow: visible !important;
-}
-
-/* Hidden state for ghosts (toggled with ALT/OPTION + C) */
-.cassie-ghost-indicator.cassie-hidden {
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transition: opacity 0.3s ease, visibility 0.3s ease;
-}
-
-/* Fade out animation when hiding */
-@keyframes cassie-fade-out {
-  from {
-    opacity: 1;
-    transform: translateY(-50%) scale(1);
-  }
-  to {
-    opacity: 0;
-    transform: translateY(-50%) scale(0.8);
-  }
-}
-
-/* Fade in animation when showing */
-@keyframes cassie-fade-in {
-  from {
-    opacity: 0;
-    transform: translateY(-50%) scale(0.8);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(-50%) scale(1);
-  }
+._cassie-plugin--copy-icon.copied {
+  cursor: default;
 }

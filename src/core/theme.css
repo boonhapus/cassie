@@ -1,0 +1,53 @@
+/**
+ * Cassie Theme - shadcn/ui inspired
+ * Brand colors: #FF4876 (pink), #8B4BEF (purple), #FFFFFF (white), #2D3142 (dark)
+ *
+ * This file only defines CSS variables for use in Cassie plugins.
+ * It does NOT apply any styles to the host page.
+ */
+
+:root {
+  /* Brand Colors */
+  --cassie-pink: #ff4876;
+  --cassie-purple: #8b4bef;
+  --cassie-white: #ffffff;
+  --cassie-dark: #2d3142;
+
+  /* Semantic Colors */
+  --cassie-background: #fafafa;
+  --cassie-foreground: #2d3142;
+  --cassie-card: #ffffff;
+  --cassie-card-foreground: #2d3142;
+  --cassie-primary: #ff4876;
+  --cassie-primary-foreground: #ffffff;
+  --cassie-secondary: #8b4bef;
+  --cassie-secondary-foreground: #ffffff;
+  --cassie-muted: #f4f4f5;
+  --cassie-muted-foreground: #71717a;
+  --cassie-accent: #8b4bef;
+  --cassie-accent-foreground: #ffffff;
+  --cassie-border: #e4e4e7;
+  --cassie-input: #e4e4e7;
+  --cassie-ring: #ff4876;
+
+  /* Spacing */
+  --cassie-spacing-sm: 0.5rem;   /* 8px - small gaps, inner padding */
+  --cassie-spacing-md: 1rem;     /* 16px - standard gaps, outer padding */
+  --cassie-radius: 0.5rem;
+
+  /* Typography */
+  --cassie-font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+    'Helvetica Neue', Arial, sans-serif;
+  --cassie-font-size-title: 1.5rem;
+  --cassie-font-size-base: 0.875rem;
+  --cassie-font-size-small: 0.75rem;
+}
+
+._cassie-spooky-glow {
+  /* Use box-shadow for a border so that it doesn't affect layout */
+  padding: 5%;
+  box-shadow:
+    inset 0 0    0 2px var(--cassie-pink),
+    inset 0 0 20px   0 var(--cassie-pink),
+    inset 0 0 10px   0 var(--cassie-pink);
+}

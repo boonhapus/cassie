@@ -85,6 +85,181 @@ export interface StabilityResult {
   details: StabilityDetails;
 }
 
+export interface RuleItem {
+  label: string;
+  key: keyof StabilityDetails;
+  points: number | ((details: StabilityDetails) => number);
+  description: string | ((details: StabilityDetails) => string);
+  penalty: boolean;
+  /**
+   * Detection function that checks if this rule applies to the selector.
+   * Returns true/false for simple rules, or a number for counted rules.
+   * The return value is stored in the details object.
+   */
+  detect: (selector: string, details: StabilityDetails) => boolean | number;
+}
+
+/**
+ * Scoring Rules Data
+ * This defines all the rules that are evaluated when calculating selector stability.
+ * Each rule includes its detection logic, point value, and display information.
+ * Adding a new rule is as simple as adding a new entry to this array.
+ */
+export const RULES_DATA: readonly RuleItem[] = [
+  // GOOD STABILITY INDICATORS :)
+  {
+    label: 'Data test attribute',
+    key: 'dataTestAttribute',
+    points: 50,
+    description: 'data-testid, data-cy, etc.',
+    penalty: false,
+    detect: (selector) => hasDataTestAttribute(selector)
+  },
+  {
+    label: 'Semantic data attribute',
+    key: 'semanticDataAttribute',
+    points: 35,
+    description: 'data-role, data-component, etc.',
+    penalty: false,
+    detect: (selector) => hasSemanticDataAttribute(selector)
+  },
+  {
+    label: 'ARIA attribute',
+    key: 'ariaAttribute',
+    points: 25,
+    description: 'aria-*, role',
+    penalty: false,
+    detect: (selector) => hasAriaAttribute(selector)
+  },
+  {
+    label: 'Static ID',
+    key: 'staticId',
+    points: 25,
+    description: 'Non-generated ID',
+    penalty: false,
+    detect: (selector) => hasStaticId(selector)
+  },
+  {
+    label: 'Semantic class',
+    key: 'semanticClass',
+    points: 20,
+    description: 'Purpose-based classes',
+    penalty: false,
+    detect: (selector) => hasSemanticClass(selector)
+  },
+  {
+    label: 'Name attribute',
+    key: 'nameAttribute',
+    points: 15,
+    description: 'Form element names',
+    penalty: false,
+    detect: (selector) => hasNameAttribute(selector)
+  },
+  {
+    label: 'Semantic href',
+    key: 'semanticHref',
+    points: 15,
+    description: 'Meaningful href paths',
+    penalty: false,
+    detect: (selector) => hasSemanticHref(selector)
+  },
+
+  // BAD STABILITY INDICATORS :(
+  {
+    label: 'Deep selector',
+    key: 'deepSelector',
+    points: (d) => d.depthPenalty || 0,
+    description: (d) => `Depth: ${d.depth} levels`,
+    penalty: true,
+    detect: (selector, details) => {
+      const depth = getSelectorDepth(selector);
+      details.depth = depth;
+      if (depth > 2) {
+        details.depthPenalty = (depth - 2) * 8;
+        return true;
+      }
+      return false;
+    }
+  },
+  {
+    label: 'Dynamic class',
+    key: 'dynamicClass',
+    points: (d) => (d.dynamicClassCount ? d.dynamicClassCount * 35 : 35),
+    description: 'CSS-in-JS or hash-based',
+    penalty: true,
+    detect: (selector, details) => {
+      const count = countDynamicClasses(selector);
+      if (count > 0) {
+        details.dynamicClassCount = count;
+        return true;
+      }
+      return false;
+    }
+  },
+  {
+    label: 'Positional selector',
+    key: 'positionalSelector',
+    points: (d) => (d.positionalCount ? d.positionalCount * 30 : 30),
+    description: ':nth-child, :first-child, etc.',
+    penalty: true,
+    detect: (selector, details) => {
+      const count = countPositionalSelectors(selector);
+      if (count > 0) {
+        details.positionalCount = count;
+        return true;
+      }
+      return false;
+    }
+  },
+  {
+    label: 'Implementation class',
+    key: 'implementationClass',
+    points: 25,
+    description: 'Framework/utility classes',
+    penalty: true,
+    detect: (selector) => hasImplementationClass(selector)
+  },
+  {
+    label: 'Bare HTML element',
+    key: 'bareHtmlElement',
+    points: 25,
+    description: 'Tag-only selectors',
+    penalty: true,
+    detect: (selector) => isBareHtmlElement(selector)
+  },
+  {
+    label: 'Unqualified generic tag',
+    key: 'unqualifiedGenericTag',
+    points: 20,
+    description: 'div, span without qualifiers',
+    penalty: true,
+    detect: (selector) => hasUnqualifiedGenericTag(selector)
+  },
+  {
+    label: 'Text content selector',
+    key: 'textContentSelector',
+    points: (d) => (d.textContentCount ? d.textContentCount * 15 : 15),
+    description: ':contains()',
+    penalty: true,
+    detect: (selector, details) => {
+      const count = countTextContentSelectors(selector);
+      if (count > 0) {
+        details.textContentCount = count;
+        return true;
+      }
+      return false;
+    }
+  },
+  {
+    label: 'Adjacent combinator',
+    key: 'adjacentCombinator',
+    points: 15,
+    description: '+ or ~ combinators',
+    penalty: true,
+    detect: (selector) => hasAdjacentCombinator(selector)
+  },
+];
+
 /**
  * Get stability grade based on score
  * @param score - Stability score (0-100)
@@ -102,6 +277,10 @@ export function getStabilityGrade(score: number): StabilityGrade {
  * Calculate stability score for a CSS selector
  * @param selector - CSS selector to evaluate
  * @returns Object with score (0-100) and details object indicating which rules applied
+ *
+ * This function iterates through all rules defined in RULES_DATA and applies them.
+ * The score calculation is entirely driven by the rule definitions, making it easy
+ * to add, remove, or modify rules without changing this function.
  */
 export function calculateSelectorStability(selector: string): StabilityResult {
   if (!selector || typeof selector !== 'string') {
@@ -112,103 +291,25 @@ export function calculateSelectorStability(selector: string): StabilityResult {
   let score = 50;
   const details: StabilityDetails = {};
 
-  // =================================================
-  // HIGH STABILITY INDICATORS (grant points)
-  // =================================================
+  // Iterate through all rules and apply them
+  for (const rule of RULES_DATA) {
+    const detected = rule.detect(selector, details);
 
-  if (hasDataTestAttribute(selector)) {
-    score += 50;
-    details.dataTestAttribute = true;
-  }
+    if (detected) {
+      // Mark this rule as applied in the details
+      (details as any)[rule.key] = true;
 
-  if (hasSemanticDataAttribute(selector)) {
-    score += 35;
-    details.semanticDataAttribute = true;
-  }
+      // Calculate points to add/subtract
+      const points = typeof rule.points === 'function' ? rule.points(details) : rule.points;
 
-  if (hasStaticId(selector)) {
-    score += 25;
-    details.staticId = true;
+      // Apply points (penalties subtract, bonuses add)
+      if (rule.penalty) {
+        score -= points;
+      } else {
+        score += points;
+      }
+    }
   }
-
-  if (hasAriaAttribute(selector)) {
-    score += 25;
-    details.ariaAttribute = true;
-  }
-  
-  if (hasSemanticClass(selector)) {
-    score += 20;
-    details.semanticClass = true;
-  }
-
-  if (hasNameAttribute(selector)) {
-    score += 15;
-    details.nameAttribute = true;
-  }
-
-  if (hasSemanticHref(selector)) {
-    score += 15;
-    details.semanticHref = true;
-  }
-
-  // =================================================
-  // LOW STABILITY INDICATORS (penalties)
-  // =================================================
-
-  // Depth penalty - only penalize beyond depth of 2
-  const depth = getSelectorDepth(selector);
-  details.depth = depth;
-  if (depth > 2) {
-    const depthPenalty = (depth - 2) * 8;
-    score -= depthPenalty;
-    details.deepSelector = true;
-    details.depthPenalty = depthPenalty;
-  }
-
-  // Count positional selectors (MULTI-COUNT: each instance is fragile)
-  const positionalCount = countPositionalSelectors(selector);
-  if (positionalCount > 0) {
-    score -= positionalCount * 30;
-    details.positionalSelector = true;
-    details.positionalCount = positionalCount;
-  }
-
-  // Count dynamic classes (MULTI-COUNT: each instance is fragile)
-  const dynamicClassCount = countDynamicClasses(selector);
-  if (dynamicClassCount > 0) {
-    score -= dynamicClassCount * 35;
-    details.dynamicClass = true;
-    details.dynamicClassCount = dynamicClassCount;
-  }
-
-  // Count text content selectors (MULTI-COUNT: each instance is fragile)
-  const textContentCount = countTextContentSelectors(selector);
-  if (textContentCount > 0) {
-    score -= textContentCount * 15;
-    details.textContentSelector = true;
-    details.textContentCount = textContentCount;
-  }
-
-  // Single-count penalties (these are not multi-counted)
-  if (hasImplementationClass(selector)) {
-    score -= 25;
-    details.implementationClass = true;
-  }
-  
-  if (isBareHtmlElement(selector)) {
-    score -= 25;
-    details.bareHtmlElement = true;
-  }
-
-  if (hasUnqualifiedGenericTag(selector)) {
-    score -= 20;
-    details.unqualifiedGenericTag = true;
-  }      
-  
-  if (hasAdjacentCombinator(selector)) {
-    score -= 15;
-    details.adjacentCombinator = true;
-  }  
 
   // Clamp to 0-100 range
   score = Math.max(0, Math.min(100, score));

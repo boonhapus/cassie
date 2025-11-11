@@ -1,71 +1,53 @@
 import { defineContentScript } from 'wxt/sandbox';
-import { getRegistry } from '../core/plugin-loader';
-import { gradeFeatureRuleManifest } from '../plugins/grade-feature-rule/manifest';
-import '../core/brand.css';
-import '../plugins/grade-feature-rule/styles.css';
+import { browser } from 'wxt/browser';
+import { type PluginManifest, PluginBase } from '../core/plugin';
+import { createLogger } from '../core/logger';
+
+const logger = createLogger('content');
+
 
 export default defineContentScript({
-  matches: ['*://*.pendo.io/*', '*://pendo.io/*'],
+  matches: ['<all_urls>'],
   runAt: 'document_idle',
+  allFrames: true,
 
-  async main() {
-    console.log('Cassie: Content script loader starting...');
+  async main(ctx) {
+    // INJECT THEME CSS VARIABLES INTO THE PAGE
+    try {
+      const themeCss = await import('../core/theme.css?raw');
+      const styleElement = document.createElement('style');
 
-    const STORAGE_KEY_PREFIX = 'cassie_plugin_enabled_';
+      styleElement.textContent = themeCss.default;
+      styleElement.setAttribute('data-cassie', 'theme');
 
-    async function isPluginEnabled(pluginId: string): Promise<boolean> {
-      const key = STORAGE_KEY_PREFIX + pluginId;
-      try {
-        const result = await chrome.storage.local.get(key);
-        return result[key] === true;
-      } catch (error) {
-        console.warn(`Cassie: Could not read storage for ${pluginId}, defaulting to disabled:`, error);
-        return false;
-      }
+      document.head.appendChild(styleElement);
+    } catch (err) {
+      logger.error('main', 'Failed to inject theme CSS:', err);
     }
 
-    async function initializePlugins() {
-      const registry = getRegistry();
-      registry.register(gradeFeatureRuleManifest);
-
-      const plugins = registry.getAllPlugins();
-      console.log(`Cassie: Found ${plugins.length} registered plugins`);
-
-      for (const plugin of plugins) {
-        const { manifest } = plugin;
-        const enabled = await isPluginEnabled(manifest.id);
-
-        // **FIXED LOGIC HERE**
-        const urlMatch =
-          !manifest.urlPatterns ||
-          manifest.urlPatterns.some((pattern) => {
-            if (pattern instanceof RegExp) {
-              return pattern.test(window.location.href); // Use RegExp directly
-            }
-            return window.location.href.includes(pattern); // Handle string patterns
-          });
-
-        if (!enabled || !urlMatch) {
-          console.log(`Cassie: Skipping plugin ${manifest.id} (disabled by user or URL mismatch)`);
-          continue;
-        }
-
-        try {
-          console.log(`Cassie: Initializing plugin ${manifest.id}...`);
-          await registry.initialize(manifest.id);
-
-          console.log(`Cassie: Activating plugin ${manifest.id}...`);
-          await registry.activate(manifest.id);
-        } catch (error) {
-          console.error(`Cassie: Failed to start plugin ${manifest.id}:`, error);
-        }
-      }
-
-      console.log('Cassie: All plugins initialized');
-    }
-
-    initializePlugins().catch((error) => {
-      console.error('Cassie: Failed to initialize plugins:', error);
+    // ASK THE BACKGROUND SCRIPT FOR MANIFESTS OF ACTIVE PLUGINS FOR THIS URL.
+    const activePluginManifests: PluginManifest[] = await browser.runtime.sendMessage({
+      type: 'GET_ACTIVE_PLUGINS_FOR_CONTEXT',
+      payload: { url: window.location.href },
     });
+
+    if (!activePluginManifests || activePluginManifests.length === 0) {
+      return;
+    }
+
+    logger.log('main', `Initializing plugins:`, activePluginManifests.map((m) => m.name));
+
+    // INITIALIZE EACH PLUGIN
+    for (const manifest of activePluginManifests) {
+      try {
+        const module = await import(`../plugins/${manifest.id}/plugin.ts`);
+        const plugin: PluginBase = new module.default(manifest);
+
+        await plugin.injectStyles();
+        await plugin.initialize();
+      } catch (err) {
+        logger.error('main', `Failed to load plugin "${manifest.name}":`, err);
+      }
+    }
   },
 });

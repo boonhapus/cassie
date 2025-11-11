@@ -1,29 +1,40 @@
+import { browser } from 'wxt/browser';
 import { defineBackground } from 'wxt/sandbox';
-import { storage } from 'wxt/storage';
-import { gradeFeatureRuleManifest } from '../plugins/grade-feature-rule/manifest';
-import type { PluginManifest } from '../core/plugin-loader';
+import { createLogger } from '../core/logger';
+import { PluginRegistry } from '../core/plugin-registry';
+
+const logger = createLogger('background');
 
 export default defineBackground({
-  // The main function must be synchronous
+
   main() {
-    console.log('Cassie: Background service worker started.');
+    const registry = new PluginRegistry();
 
-    // This function can be async
-    const registerPluginMetadata = async () => {
-      const allPluginManifests: PluginManifest[] = [gradeFeatureRuleManifest];
+    // Initialize plugin registry on startup
+    void registry.initialize();
 
-      const pluginMetadata = allPluginManifests.map(({ id, name, version, description }) => ({
-        id,
-        name,
-        version,
-        description,
-      }));
+    /**
+     * Message listener for communication with other extension contexts.
+     */
+    browser.runtime.onMessage.addListener(async (message: any) => {
+      switch (message.type) {
+        case 'GET_ACTIVE_PLUGINS_FOR_CONTEXT':
+          return registry.getActivePluginsForContext(message.payload.url);
 
-      await storage.setItem('local:plugin-metadata', pluginMetadata);
-      console.log('Cassie: Plugin metadata registered in storage.');
-    };
+        case 'GET_ALL_PLUGINS':
+          return registry.getAll();
 
-    // Execute the async function without awaiting it in main()
-    registerPluginMetadata();
+        case 'TOGGLE_PLUGIN':
+          await registry.togglePlugin(message.payload.pluginId, message.payload.enabled);
+          return;
+
+        case 'RELOAD_PLUGINS':
+          browser.runtime.reload();
+          return;
+
+        default:
+          logger.log('onMessage', `Unknown message type: ${message.type}`);
+      }
+    });
   },
 });

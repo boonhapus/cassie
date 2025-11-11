@@ -5,20 +5,17 @@ export default defineConfig({
   srcDir: 'src',
   outDir: '.output',
 
+  modules: ['@wxt-dev/auto-icons'],
+
   manifest: {
-    name: 'Cassie - Pendo Extension',
+    name: 'Cassie',
     version: '1.0.0',
-    description: 'Firefox extension for Pendo with page overlay capabilities',
-    permissions: ['activeTab', 'scripting', 'storage'],
-    host_permissions: ['*://*.pendo.io/*', '*://pendo.io/*'],
-  },
+    description: 'A browser extension to boo-st your Pendo!',
+    permissions: ['storage', 'activeTab'],
 
-  runner: {
-    disabled: false,
-    startUrls: ['https://app.pendo.io'],
-  },
-
-  background: {
-    persistent: false,
+    // REQUIRED TO RUN ON ALL CLIENT URLS WHEN DESIGNER IS ACTIVE.
+    // REALISTICALLY:
+    // ["*://*.pendo.io", "*://*.designer.html"]
+    host_permissions: ['<all_urls>'],
   },
 });
