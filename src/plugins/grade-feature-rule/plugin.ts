@@ -1,14 +1,6 @@
 import { PluginBase } from '../../core/plugin';
 import { createLogger } from '../../core/logger';
-import { calculateSelectorStability, getStabilityGrade, StabilityDetails, StabilityGrade } from './selector-stability';
-
-interface RuleItem {
-  label: string;
-  key: keyof StabilityDetails;
-  points: number | ((details: StabilityDetails) => number);
-  description: string | ((details: StabilityDetails) => string);
-  penalty: boolean;
-}
+import { calculateSelectorStability, getStabilityGrade, StabilityDetails, StabilityGrade, RuleItem, RULES_DATA } from './selector-stability';
 
 function createElement<K extends keyof HTMLElementTagNameMap>(
   tagName: K,
@@ -57,28 +49,6 @@ export default class GradeFeatureRule extends PluginBase {
   private static readonly CLASS_PENALTY = 'penalty';
   private static readonly CLASS_BONUS = 'bonus';
   private static readonly CLASS_NEUTRAL = 'neutral';
-
-  // Scoring Rules Data
-  private static readonly RULES_DATA: readonly RuleItem[] = [
-    // GOOD STABILITY INDICATORS :)
-    { label: 'Data test attribute', key: 'dataTestAttribute', points: 50, description: 'data-testid, data-cy, etc.', penalty: false },
-    { label: 'Semantic data attribute', key: 'semanticDataAttribute', points: 30, description: 'data-role, data-component, etc.', penalty: false },
-    { label: 'ARIA attribute', key: 'ariaAttribute', points: 25, description: 'aria-*, role', penalty: false },
-    { label: 'Static ID', key: 'staticId', points: 25, description: 'Non-generated ID', penalty: false },
-    { label: 'Semantic class', key: 'semanticClass', points: 20, description: 'Purpose-based classes', penalty: false },
-    { label: 'Name attribute', key: 'nameAttribute', points: 15, description: 'Form element names', penalty: false },
-    { label: 'Semantic href', key: 'semanticHref', points: 15, description: 'Meaningful href paths', penalty: false },
-
-    // BAD STABILITY INDICATORS :(
-    { label: 'Deep selector', key: 'deepSelector', points: (d) => d.depthPenalty || 0, description: (d) => `Depth: ${d.depth} levels`, penalty: true },
-    { label: 'Dynamic class', key: 'dynamicClass', points: (d) => (d.dynamicClassCount ? d.dynamicClassCount * 35 : 35), description: 'CSS-in-JS or hash-based', penalty: true },
-    { label: 'Positional selector', key: 'positionalSelector', points: (d) => (d.positionalCount ? d.positionalCount * 30 : 30), description: ':nth-child, :first-child, etc.', penalty: true },
-    { label: 'Implementation class', key: 'implementationClass', points: 25, description: 'Framework/utility classes', penalty: true },
-    { label: 'Bare HTML element', key: 'bareHtmlElement', points: 25, description: 'Tag-only selectors', penalty: true },
-    { label: 'Unqualified generic tag', key: 'unqualifiedGenericTag', points: 20, description: 'div, span without qualifiers', penalty: true },
-    { label: 'Text content selector', key: 'textContentSelector', points: (d) => (d.textContentCount ? d.textContentCount * 15 : 15), description: ':contains()', penalty: true },
-    { label: 'Adjacent combinator', key: 'adjacentCombinator', points: 15, description: '+ or ~ combinators', penalty: true },
-  ];
 
   // --- Class Properties ---
   private logger = createLogger(`plugin.${this.manifest.id}`);
@@ -213,7 +183,7 @@ export default class GradeFeatureRule extends PluginBase {
   private createRulesContainer(details: StabilityDetails): HTMLDivElement {
     const container = createElement('div', { className: GradeFeatureRule.CLASS_TOOLTIP_RULES });
 
-    const sortedRules = [...GradeFeatureRule.RULES_DATA].sort((a, b) => {
+    const sortedRules = [...RULES_DATA].sort((a, b) => {
       const aApplies = details[a.key] ? 1 : 0;
       const bApplies = details[b.key] ? 1 : 0;
       return bApplies - aApplies;
