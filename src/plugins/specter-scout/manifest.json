@@ -1,8 +1,8 @@
 {
-  "id": "element-highlighter",
-  "name": "Element Highlighter",
+  "id": "specter-scout",
+  "name": "Specter Scout",
   "description": "Highlight page elements and generate stable CSS selectors. Press Ctrl+Alt+H to activate.",
   "version": "1.0.0",
-  "releaseChannel": "example",
+  "releaseChannel": "beta",
   "styles": "./styles.css"
 }

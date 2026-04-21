@@ -10,7 +10,7 @@ Cassie is a browser extension that helps Pendo admins build better guides with c
 
 ## Features
 
-- 🧩 **Grade Feature Rules** — See at a glance which CSS selectors are stable or fragile
+- 🧩 **Ghost Grade** — See at a glance which CSS selectors are stable or fragile
 - 👻 **Friendly Indicators** — Ghost icons show quality at a glance
 - 🔬 **Detailed Analysis** — Hover over a ghost to see exactly why a selector is stable or risky
 - 📋 **One-Click Copy** — Copy selectors instantly for use in guides and testing
@@ -30,7 +30,7 @@ The Cassie icon 👻 will appear in your browser's toolbar.
 ## How to Use
 
 1. Click the Cassie icon in your toolbar to open the popup menu.
-2. Turn on **Grade Feature Rule** by toggling it to the ON position.
+2. Turn on **Ghost Grade** by toggling it to the ON position.
 3. Go to a Pendo Features page (e.g., `app.pendo.io/s/.../features/...`).
 4. Reload the page. Ghost icons will appear next to your feature rule edit buttons.
 5. Hover over a ghost to see its stability score and detailed breakdown.
