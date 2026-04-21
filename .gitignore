@@ -40,3 +40,7 @@ node_modules
 # Ignore wxt project files
 .output/
 .wxt/
+
+# Ignore agent config
+.claude/
+.nelson/
