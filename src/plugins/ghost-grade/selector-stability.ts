@@ -50,10 +50,28 @@
  * 7. Positional/framework selectors - Break easily with UI changes
  */
 
+const GRADE_THRESHOLDS = {
+  VERY_STABLE: 85,
+  STABLE: 50,
+  WEAK: 35,
+  FRAGILE: 15,
+};
+
+const SCORING = {
+  BASELINE: 50,
+  MAX_DEPTH_THRESHOLD: 2,
+  DEPTH_PENALTY_PER_LEVEL: 8,
+  DYNAMIC_CLASS_PENALTY: 35,
+  POSITIONAL_SELECTOR_PENALTY: 30,
+  TEXT_CONTENT_PENALTY: 15,
+};
+
+export type StabilityLevel = 'green' | 'blue' | 'yellow' | 'orange' | 'red';
+
 export interface StabilityGrade {
   color: string;
   label: string;
-  level: string;
+  level: StabilityLevel;
   rgb: string;
 }
 
@@ -175,7 +193,7 @@ export const RULES_DATA: readonly RuleItem[] = [
       const depth = getSelectorDepth(selector);
       details.depth = depth;
       if (depth > 2) {
-        details.depthPenalty = (depth - 2) * 8;
+        details.depthPenalty = (depth - SCORING.MAX_DEPTH_THRESHOLD) * SCORING.DEPTH_PENALTY_PER_LEVEL;
         return true;
       }
       return false;
@@ -266,10 +284,10 @@ export const RULES_DATA: readonly RuleItem[] = [
  * @returns Grade object with color, label, level, and rgb properties
  */
 export function getStabilityGrade(score: number): StabilityGrade {
-  if (score >= 85) return { color: '🟢', label: 'Very Stable', level: 'green', rgb: '#10b981' };
-  if (score >= 50) return { color: '🔵', label: 'Stable', level: 'blue', rgb: '#3b82f6' };
-  if (score >= 35) return { color: '🟡', label: 'Weak', level: 'yellow', rgb: '#f59e0b' };
-  if (score >= 15) return { color: '🟠', label: 'Fragile', level: 'orange', rgb: '#f97316' };
+  if (score >= GRADE_THRESHOLDS.VERY_STABLE) return { color: '🟢', label: 'Very Stable', level: 'green', rgb: '#10b981' };
+  if (score >= GRADE_THRESHOLDS.STABLE) return { color: '🔵', label: 'Stable', level: 'blue', rgb: '#3b82f6' };
+  if (score >= GRADE_THRESHOLDS.WEAK) return { color: '🟡', label: 'Weak', level: 'yellow', rgb: '#f59e0b' };
+  if (score >= GRADE_THRESHOLDS.FRAGILE) return { color: '🟠', label: 'Fragile', level: 'orange', rgb: '#f97316' };
   return { color: '🔴', label: 'Very Fragile', level: 'red', rgb: '#ef4444' };
 }
 
@@ -287,8 +305,8 @@ export function calculateSelectorStability(selector: string): StabilityResult {
     return { score: 0, details: {} };
   }
 
-  // BASELINE: Start at 50
-  let score = 50;
+  // BASELINE: Start at SCORING.BASELINE
+  let score = SCORING.BASELINE;
   const details: StabilityDetails = {};
 
   // Iterate through all rules and apply them

@@ -150,6 +150,14 @@ export abstract class PluginBase {
   }
 
   /**
+   * Removes elements matching a given CSS selector.
+   * Useful for plugin-specific cleanup during teardown.
+   */
+  protected removeElements(selector: string): void {
+    document.querySelectorAll(selector).forEach(el => el.parentElement?.remove());
+  }
+
+  /**
    * Determines if the plugin should be activated for the given URL.
    * @param url The current page URL.
    */

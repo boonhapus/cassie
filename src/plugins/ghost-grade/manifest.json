@@ -1,0 +1,11 @@
+{
+  "id": "ghost-grade",
+  "name": "Ghost Grade",
+  "description": "Friendly ghost scoring for Pendo Feature selector stability.",
+  "version": "1.0.0",
+  "releaseChannel": "public",
+  "matches": [
+    "https://app.pendo.io/s/*/features/*"
+  ],
+  "styles": "./styles.css"
+}

@@ -9,6 +9,7 @@ import '@awesome.me/webawesome/dist/components/card/card.js';
 import '@awesome.me/webawesome/dist/components/switch/switch.js';
 
 const logger = createLogger('popup');
+const USER_VISIBLE_CHANNELS = new Set<PluginManifest['releaseChannel']>(['public', 'beta']);
 
 const pluginListContainer = document.getElementById('plugin-list')!;
 const versionInfo = document.getElementById('version-info')!;
@@ -61,15 +62,18 @@ async function renderPluginList() {
   // Ask the background script for all plugins and their states
   const allPlugins: Array<{ manifest: PluginManifest; enabled: boolean }> =
     await browser.runtime.sendMessage({ type: 'GET_ALL_PLUGINS' });
+  const visiblePlugins = allPlugins.filter(({ manifest }) =>
+    USER_VISIBLE_CHANNELS.has(manifest.releaseChannel),
+  );
 
   pluginListContainer.innerHTML = '';
 
-  for (const { manifest, enabled } of allPlugins) {
+  for (const { manifest, enabled } of visiblePlugins) {
     const card = createPluginCard(manifest, enabled);
     pluginListContainer.appendChild(card);
   }
 
-  logger.log('renderPluginList', `Rendered ${allPlugins.length} plugin(s)`);
+  logger.log('renderPluginList', `Rendered ${visiblePlugins.length} plugin(s)`);
 }
 
 

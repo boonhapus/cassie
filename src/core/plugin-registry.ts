@@ -23,7 +23,9 @@ export class PluginRegistry {
       '../plugins/*/manifest.json',
       { eager: true },
     );
-    return Object.values(manifestModules).map(m => m.default);
+    return Object.values(manifestModules)
+      .map(m => m.default)
+      .filter(manifest => manifest.releaseChannel !== 'example');
   }
 
   /**

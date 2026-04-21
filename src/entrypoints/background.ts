@@ -10,7 +10,7 @@ export default defineBackground({
   main() {
     const registry = new PluginRegistry();
 
-    // Initialize plugin registry on startup
+    // Initialize plugin registry on startup.
     void registry.initialize();
 
     /**

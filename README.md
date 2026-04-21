@@ -6,47 +6,62 @@
   **boo-st your Pendo journey**
 </div>
 
-Cassie is a browser extension designed to enhance your Pendo experience with helpful tools and analysis, delivered through a friendly ghost.
+Cassie is a browser extension that helps Pendo admins build better guides with confidence. A friendly ghost analyzes your feature rules and shows you which selectors are stable—or might break later.
 
 ## Features
 
--   🧩 **Grade Feature Rules**: Analyzes CSS selector stability in your Pendo feature rules.
--   👻 **Visual Indicators**: Friendly ghost icons show you the quality of your selectors at a glance.
--   🔬 **Detailed Analysis**: Hover over a ghost to get a comprehensive breakdown of what makes a selector stable or fragile.
--   📋 **One-Click Copy**: Easily copy selectors for use in your guides and testing.
--   ⌨️ **Keyboard Shortcuts**: Quickly toggle the ghost indicators on and off with **Alt+C** (or **Option+C** on Mac).
+- 🧩 **Ghost Grade** — See at a glance which CSS selectors are stable or fragile
+- 👻 **Friendly Indicators** — Ghost icons show quality at a glance
+- 🔬 **Detailed Analysis** — Hover over a ghost to see exactly why a selector is stable or risky
+- 📋 **One-Click Copy** — Copy selectors instantly for use in guides and testing
+- ⌨️ **Keyboard Shortcut** — Press **Alt+C** (or **Option+C** on Mac) to toggle ghosts on/off
 
 ## Installation
 
-*(Note: Cassie is not yet available on the official Firefox Add-ons store. The instructions below are for manual installation.)*
+*(Note: Cassie is not yet on the Firefox Add-ons store. Here's how to install it manually.)*
 
-1.  Go to the [latest release on GitHub](https://github.com/your-repo/releases/latest) and download the `.zip` file (e.g., `cassie-1.0.0-firefox.zip`).
-2.  Open Firefox and navigate to `about:debugging`.
-3.  Click on "This Firefox" in the sidebar.
-4.  Click "Load Temporary Add-on..." and select the `.zip` file you downloaded.
+1. Go to the [latest release on GitHub](https://github.com/your-repo/releases/latest) and download the `.zip` file (e.g., `cassie-1.0.0-firefox.zip`).
+2. Open Firefox and navigate to `about:debugging`.
+3. Click **This Firefox** in the sidebar.
+4. Click **Load Temporary Add-on...** and select the `.zip` file you downloaded.
 
 The Cassie icon 👻 will appear in your browser's toolbar.
 
 ## How to Use
 
-1.  Click the Cassie icon in your toolbar to open the popup menu.
-2.  Toggle the **"Grade Feature Rule"** plugin to the ON position.
-3.  Navigate to a Pendo features page (e.g., `app.pendo.io/s/.../features/...`).
-4.  Reload the page. You should now see ghost indicators next to your feature rule edit buttons.
-5.  **Hover** over a ghost to see its stability score and detailed analysis.
-6.  Use the shortcut **Alt+C** (or **Option+C**) to hide or show the ghosts.
+1. Click the Cassie icon in your toolbar to open the popup menu.
+2. Turn on **Ghost Grade** by toggling it to the ON position.
+3. Go to a Pendo Features page (e.g., `app.pendo.io/s/.../features/...`).
+4. Reload the page. Ghost icons will appear next to your feature rule edit buttons.
+5. Hover over a ghost to see its stability score and detailed breakdown.
+6. Press **Alt+C** (or **Option+C** on Mac) to hide or show the ghosts.
+
+## Understanding the Ghosts
+
+| Ghost | Meaning | What to Do |
+|-------|---------|------------|
+| 👻 White/Green | Stable | Ready to use in production |
+| 😐 Gray | Okay | Works, but could be better |
+| 💀 Red/Black | Fragile | Likely to break—choose another selector |
+
+Click any ghost to copy its selector for use in your guides.
 
 ## Troubleshooting
 
 **I've enabled the plugin, but I don't see any ghosts.**
 
--   Make sure you have reloaded the Pendo page after enabling the plugin.
--   Confirm you are on a Pendo "Features" page. The ghosts will not appear on other pages.
--   Try toggling the plugin off and on again in the popup, then reload the page.
+- Make sure you reloaded the Pendo page after enabling the plugin.
+- Confirm you're on a Pendo "Features" page (ghosts won't appear elsewhere).
+- Try turning the plugin off and on again, then reload the page.
 
-## Contributing
+**The ghosts disappeared.**
 
-We welcome contributions! If you're a developer interested in helping improve Cassie, please see our **[Contributing Guide](CONTRIBUTING.md)** for instructions on how to get started.
+- Press **Alt+C** (or **Option+C** on Mac) to toggle them back on.
+
+## Need Help?
+
+- Check the [Contributing Guide](docs/CONTRIBUTING.md) if you're a developer who wants to contribute
+- Open an issue on GitHub if you find a bug or have a feature request
 
 ## License
 
