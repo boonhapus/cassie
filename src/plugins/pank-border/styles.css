@@ -1,25 +1,11 @@
 #_cassie-plugin--border-overlay {
-  /* Position it relative to the viewport */
   position: fixed;
-
-  /* Stretch it to cover the entire viewport */
   top: 0;
   left: 0;
   right: 0;
   bottom: 0;
-
-  /* Give a sublte pulsing to the shadowy border */
   animation: pulse-shadow 3s infinite ease-in-out;
-
-  /* Use a massive z-index to put it on top of virtually everything.
-   * -> 2147483647 is the highest possible value
-   */
-  z-index: 2147483647 !important;
-
-  /*
-   * Makes the overlay "click-through". Without this the div would block all mouse
-   * interactions with the page underneath.
-   */
+  z-index: var(--cassie-z-tooltip) !important;
   pointer-events: none;
 }
 
@@ -27,23 +13,22 @@
 @keyframes pulse-shadow {
   0% {
     box-shadow:
-      inset 0 0    0 2px var(--cassie-pink),
-      inset 0 0 20px   0 var(--cassie-pink),
-      inset 0 0 10px   0 var(--cassie-pink);
+      inset 0 0 0 2px var(--cassie-pink),
+      inset 0 0 20px 0 var(--cassie-pink),
+      inset 0 0 10px 0 var(--cassie-pink);
   }
 
   50% {
-    /* Here we increase the blur and spread to create a "glow" */
     box-shadow:
-      inset 0 0    0 2px var(--cassie-pink),
+      inset 0 0 0 2px var(--cassie-pink),
       inset 0 0 20px 4px var(--cassie-pink),
       inset 0 0 10px 2px var(--cassie-pink);
   }
 
   100% {
     box-shadow:
-      inset 0 0    0 2px var(--cassie-pink),
-      inset 0 0 20px   0 var(--cassie-pink),
-      inset 0 0 10px   0 var(--cassie-pink);
+      inset 0 0 0 2px var(--cassie-pink),
+      inset 0 0 20px 0 var(--cassie-pink),
+      inset 0 0 10px 0 var(--cassie-pink);
   }
 }
