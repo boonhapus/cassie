@@ -12,6 +12,7 @@
   --cassie-purple: #8b4bef;
   --cassie-white: #ffffff;
   --cassie-dark: #2d3142;
+  --cassie-pink-glow: rgba(255, 72, 118, 0.3);
 
   /* Semantic Colors */
   --cassie-background: #fafafa;
@@ -31,16 +32,40 @@
   --cassie-ring: #ff4876;
 
   /* Spacing */
-  --cassie-spacing-sm: 0.5rem;   /* 8px - small gaps, inner padding */
-  --cassie-spacing-md: 1rem;     /* 16px - standard gaps, outer padding */
+  --cassie-spacing-xs: 0.25rem;
+  --cassie-spacing-sm: 0.5rem;
+  --cassie-spacing-md: 1rem;
+  --cassie-spacing-lg: 1.5rem;
+  --cassie-radius-sm: 0.25rem;
   --cassie-radius: 0.5rem;
+  --cassie-radius-lg: 0.75rem;
 
   /* Typography */
   --cassie-font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
     'Helvetica Neue', Arial, sans-serif;
-  --cassie-font-size-title: 1.5rem;
+  --cassie-font-mono: 'SF Mono', Monaco, 'Cascadia Code', 'Roboto Mono', Consolas, 'Courier New', monospace;
+  --cassie-font-size-xs: 0.6875rem;
+  --cassie-font-size-sm: 0.75rem;
   --cassie-font-size-base: 0.875rem;
-  --cassie-font-size-small: 0.75rem;
+  --cassie-font-size-lg: 1rem;
+  --cassie-font-size-title: 1.5rem;
+
+  /* State Colors */
+  --cassie-success-bg: #d1fae5;
+  --cassie-success-foreground: #047857;
+  --cassie-error-bg: #fee2e2;
+  --cassie-error-foreground: #b91c1c;
+  --cassie-warning-bg: #fef3c7;
+  --cassie-warning-foreground: #92400e;
+
+  /* Ghost Indicator Colors */
+  --cassie-ghost-pink: #ff4876;
+  --cassie-ghost-blue: #3b82f6;
+  --cassie-ghost-orange: #f97316;
+  --cassie-ghost-red: #ef4444;
+
+  /* Z-index */
+  --cassie-z-tooltip: 2147483647;
 }
 
 ._cassie-spooky-glow {
@@ -50,4 +75,35 @@
     inset 0 0    0 2px var(--cassie-pink),
     inset 0 0 20px   0 var(--cassie-pink),
     inset 0 0 10px   0 var(--cassie-pink);
+}
+
+/* Ghost Indicator States */
+._cassie-ghost-take-action {
+  background: var(--cassie-ghost-pink);
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+._cassie-ghost-learn-more {
+  background: var(--cassie-ghost-blue);
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+._cassie-ghost-warning {
+  background: var(--cassie-ghost-orange);
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+._cassie-ghost-critical {
+  background: var(--cassie-ghost-red);
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: _cassie-wobble 1.5s ease-in-out infinite;
+}
+
+@keyframes _cassie-wobble {
+  0%, 100% { transform: rotate(-3deg); }
+  50% { transform: rotate(3deg); }
 }

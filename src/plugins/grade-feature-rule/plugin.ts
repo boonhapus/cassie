@@ -1,6 +1,47 @@
 import { PluginBase } from '../../core/plugin';
 import { createLogger } from '../../core/logger';
-import { calculateSelectorStability, getStabilityGrade, StabilityDetails, StabilityGrade, RuleItem, RULES_DATA } from './selector-stability';
+import { calculateSelectorStability, getStabilityGrade, StabilityDetails, StabilityGrade, StabilityLevel, RuleItem, RULES_DATA } from './selector-stability';
+
+const PREFIX = '_cassie-plugin--';
+
+const CSS_CLASSES = {
+  CONTAINER: `${PREFIX}container`,
+  GHOST_INDICATOR: `${PREFIX}cassie-indicator`,
+  GHOST_TAKE_ACTION: '_cassie-ghost-take-action',
+  GHOST_LEARN_MORE: '_cassie-ghost-learn-more',
+  GHOST_WARNING: '_cassie-ghost-warning',
+  GHOST_CRITICAL: '_cassie-ghost-critical',
+  TOOLTIP: `${PREFIX}tooltip`,
+  TOOLTIP_VISIBLE: `${PREFIX}tooltip-visible`,
+  TOOLTIP_WRAPPER: `${PREFIX}tooltip-wrapper`,
+  TOOLTIP_HEADER: `${PREFIX}tooltip-header`,
+  TOOLTIP_SCORE: `${PREFIX}tooltip-score`,
+  TOOLTIP_GRADE: `${PREFIX}tooltip-grade`,
+  TOOLTIP_SELECTOR: `${PREFIX}tooltip-selector`,
+  COPY_ICON: `${PREFIX}copy-icon`,
+  TOOLTIP_BASELINE: `${PREFIX}tooltip-baseline`,
+  TOOLTIP_RULES: `${PREFIX}tooltip-rules`,
+  SCORE_INDICATOR: `${PREFIX}score-indicator`,
+  SCORE_VALUE: `${PREFIX}score-value`,
+  RULE_ITEM: `${PREFIX}rule-item`,
+  RULE_INACTIVE: `${PREFIX}rule-inactive`,
+  RULE_MAIN: `${PREFIX}rule-main`,
+  RULE_ICON: `${PREFIX}rule-icon`,
+  RULE_LABEL: `${PREFIX}rule-label`,
+  RULE_POINTS: `${PREFIX}rule-points`,
+  RULE_DESCRIPTION: `${PREFIX}rule-description`,
+  STATE_PENALTY: 'penalty',
+  STATE_BONUS: 'bonus',
+  STATE_NEUTRAL: 'neutral',
+} as const;
+
+const GHOST_CLASS_BY_LEVEL: Record<StabilityLevel, string> = {
+  green: CSS_CLASSES.GHOST_TAKE_ACTION,
+  blue: CSS_CLASSES.GHOST_LEARN_MORE,
+  yellow: CSS_CLASSES.GHOST_WARNING,
+  orange: CSS_CLASSES.GHOST_WARNING,
+  red: CSS_CLASSES.GHOST_CRITICAL,
+};
 
 function createElement<K extends keyof HTMLElementTagNameMap>(
   tagName: K,
@@ -15,40 +56,10 @@ function createElement<K extends keyof HTMLElementTagNameMap>(
 
 // --- Main Plugin Impl ---
 
+const TOOLTIP_MARGIN = 15;
+
 export default class GradeFeatureRule extends PluginBase {
-  // Pendo DOM anchor selector
   private static readonly SELECTOR_FEATURE_RULE_CONTAINER = '[data-cy="edit-feature-rule"]';
-
-  // Core Plugin CSS Classes
-  private static readonly CLASS_GHOST_INDICATOR = '_cassie-plugin--cassie-indicator';
-  private static readonly CLASS_TOOLTIP = '_cassie-plugin--tooltip';
-  private static readonly CLASS_TOOLTIP_VISIBLE = '_cassie-plugin--tooltip-visible';
-  private static readonly CLASS_TOOLTIP_WRAPPER = '_cassie-plugin--tooltip-wrapper';
-
-  // Tooltip Structure CSS Classes
-  private static readonly CLASS_TOOLTIP_HEADER = '_cassie-plugin--tooltip-header';
-  private static readonly CLASS_TOOLTIP_SCORE = '_cassie-plugin--tooltip-score';
-  private static readonly CLASS_TOOLTIP_GRADE = '_cassie-plugin--tooltip-grade';
-  private static readonly CLASS_TOOLTIP_SELECTOR = '_cassie-plugin--tooltip-selector';
-  private static readonly CLASS_COPY_ICON = '_cassie-plugin--copy-icon';
-  private static readonly CLASS_TOOLTIP_BASELINE = '_cassie-plugin--tooltip-baseline';
-  private static readonly CLASS_TOOLTIP_RULES = '_cassie-plugin--tooltip-rules';
-  private static readonly CLASS_SCORE_INDICATOR = '_cassie-plugin--score-indicator';
-  private static readonly CLASS_SCORE_VALUE = '_cassie-plugin--score-value';
-
-  // Tooltip Rule Item CSS Classes
-  private static readonly CLASS_RULE_ITEM = '_cassie-plugin--rule-item';
-  private static readonly CLASS_RULE_INACTIVE = '_cassie-plugin--rule-inactive';
-  private static readonly CLASS_RULE_MAIN = '_cassie-plugin--rule-main';
-  private static readonly CLASS_RULE_ICON = '_cassie-plugin--rule-icon';
-  private static readonly CLASS_RULE_LABEL = '_cassie-plugin--rule-label';
-  private static readonly CLASS_RULE_POINTS = '_cassie-plugin--rule-points';
-  private static readonly CLASS_RULE_DESCRIPTION = '_cassie-plugin--rule-description';
-
-  // State CSS Classes
-  private static readonly CLASS_PENALTY = 'penalty';
-  private static readonly CLASS_BONUS = 'bonus';
-  private static readonly CLASS_NEUTRAL = 'neutral';
 
   // --- Class Properties ---
   private logger = createLogger(`plugin.${this.manifest.id}`);
@@ -74,7 +85,7 @@ export default class GradeFeatureRule extends PluginBase {
     this.managedTooltips.forEach(tooltip => tooltip.remove());
     this.managedTooltips.clear();
 
-    document.querySelectorAll(`.${GradeFeatureRule.CLASS_GHOST_INDICATOR}`).forEach(el => el.parentElement?.remove());
+    this.removeElements(`.${CSS_CLASSES.GHOST_INDICATOR}`);
   }
 
   // --- GradeFeatureRule methods ---
@@ -96,7 +107,7 @@ export default class GradeFeatureRule extends PluginBase {
     elements.forEach(element => {
       const parentTd = element.closest('td');
 
-      if (!parentTd || parentTd.querySelector(`.${GradeFeatureRule.CLASS_GHOST_INDICATOR}`)) {
+      if (!parentTd || parentTd.querySelector(`.${CSS_CLASSES.GHOST_INDICATOR}`)) {
         return;
       }
 
@@ -114,9 +125,14 @@ export default class GradeFeatureRule extends PluginBase {
   }
 
   private createIndicatorAndTooltip(selector: string): { indicator: HTMLElement, tooltip: HTMLElement } {
-    const wrapper = createElement('div', { className: GradeFeatureRule.CLASS_TOOLTIP_WRAPPER });
+    const wrapper = createElement('div', { className: CSS_CLASSES.TOOLTIP_WRAPPER });
+
+    const { score } = calculateSelectorStability(selector);
+    const grade = getStabilityGrade(score);
+    const ghostClass = GHOST_CLASS_BY_LEVEL[grade.level] || CSS_CLASSES.GHOST_LEARN_MORE;
+
     const ghostIndicator = createElement('div', {
-      className: GradeFeatureRule.CLASS_GHOST_INDICATOR,
+      className: `${CSS_CLASSES.GHOST_INDICATOR} ${ghostClass}`,
       textContent: '👻'
     });
     const tooltip = this.createTooltipElement(selector);
@@ -128,7 +144,7 @@ export default class GradeFeatureRule extends PluginBase {
   }
 
   private createTooltipElement(selector: string): HTMLDivElement {
-    const tooltip = createElement('div', { className: GradeFeatureRule.CLASS_TOOLTIP });
+    const tooltip = createElement('div', { className: CSS_CLASSES.TOOLTIP });
 
     if (!selector) {
       tooltip.innerHTML = '<strong>No selector found</strong>';
@@ -140,14 +156,14 @@ export default class GradeFeatureRule extends PluginBase {
 
     const header = this.createTooltipHeader(grade, score);
 
-    const selectorDisplay = createElement('div', { className: GradeFeatureRule.CLASS_TOOLTIP_SELECTOR });
+    const selectorDisplay = createElement('div', { className: CSS_CLASSES.TOOLTIP_SELECTOR });
     selectorDisplay.appendChild(createElement('code', { textContent: selector }));
 
     const copyButton = this.createCopyButton(selector);
     selectorDisplay.appendChild(copyButton);
 
     const baseline = createElement('div', {
-      className: GradeFeatureRule.CLASS_TOOLTIP_BASELINE,
+      className: CSS_CLASSES.TOOLTIP_BASELINE,
       innerHTML: 'Base score: <strong>50</strong>'
     });
     const rulesContainer = this.createRulesContainer(details);
@@ -157,22 +173,22 @@ export default class GradeFeatureRule extends PluginBase {
   }
 
   private createTooltipHeader(grade: StabilityGrade, score: number): HTMLDivElement {
-    const header = createElement('div', { className: GradeFeatureRule.CLASS_TOOLTIP_HEADER });
-    const scoreBox = createElement('div', { className: GradeFeatureRule.CLASS_TOOLTIP_SCORE });
+    const header = createElement('div', { className: CSS_CLASSES.TOOLTIP_HEADER });
+    const scoreBox = createElement('div', { className: CSS_CLASSES.TOOLTIP_SCORE });
     scoreBox.style.backgroundColor = grade.rgb;
 
     const colorIndicator = createElement('span', {
-      className: GradeFeatureRule.CLASS_SCORE_INDICATOR,
+      className: CSS_CLASSES.SCORE_INDICATOR,
       textContent: grade.color
     });
     const scoreValue = createElement('span', {
-      className: GradeFeatureRule.CLASS_SCORE_VALUE,
+      className: CSS_CLASSES.SCORE_VALUE,
       textContent: score.toString()
     });
     scoreBox.append(colorIndicator, scoreValue);
 
     const gradeLabel = createElement('div', {
-      className: GradeFeatureRule.CLASS_TOOLTIP_GRADE,
+      className: CSS_CLASSES.TOOLTIP_GRADE,
       textContent: grade.label
     });
 
@@ -181,7 +197,7 @@ export default class GradeFeatureRule extends PluginBase {
   }
 
   private createRulesContainer(details: StabilityDetails): HTMLDivElement {
-    const container = createElement('div', { className: GradeFeatureRule.CLASS_TOOLTIP_RULES });
+    const container = createElement('div', { className: CSS_CLASSES.TOOLTIP_RULES });
 
     const sortedRules = [...RULES_DATA].sort((a, b) => {
       const aApplies = details[a.key] ? 1 : 0;
@@ -199,12 +215,12 @@ export default class GradeFeatureRule extends PluginBase {
   private createRuleElement(rule: RuleItem, details: StabilityDetails): HTMLDivElement {
     const applies = !!details[rule.key];
     const itemClass = applies
-      ? GradeFeatureRule.CLASS_RULE_ITEM
-      : `${GradeFeatureRule.CLASS_RULE_ITEM} ${GradeFeatureRule.CLASS_RULE_INACTIVE}`;
+      ? CSS_CLASSES.RULE_ITEM
+      : `${CSS_CLASSES.RULE_ITEM} ${CSS_CLASSES.RULE_INACTIVE}`;
 
     const item = createElement('div', { className: itemClass });
-    const main = createElement('div', { className: GradeFeatureRule.CLASS_RULE_MAIN });
-    const descriptionEl = createElement('div', { className: GradeFeatureRule.CLASS_RULE_DESCRIPTION });
+    const main = createElement('div', { className: CSS_CLASSES.RULE_MAIN });
+    const descriptionEl = createElement('div', { className: CSS_CLASSES.RULE_DESCRIPTION });
 
     const icon = applies ? (rule.penalty ? '❌' : '✅') : '○';
     const points = typeof rule.points === 'function' ? rule.points(details) : rule.points;
@@ -212,13 +228,13 @@ export default class GradeFeatureRule extends PluginBase {
     const pointsDisplay = points > 0 ? `${rule.penalty ? '-' : '+'}${points}` : '—';
 
     const pointsClass = applies
-      ? (rule.penalty ? GradeFeatureRule.CLASS_PENALTY : GradeFeatureRule.CLASS_BONUS)
-      : GradeFeatureRule.CLASS_NEUTRAL;
+      ? (rule.penalty ? CSS_CLASSES.STATE_PENALTY : CSS_CLASSES.STATE_BONUS)
+      : CSS_CLASSES.STATE_NEUTRAL;
 
-    const iconEl = createElement('span', { className: GradeFeatureRule.CLASS_RULE_ICON, textContent: icon });
-    const labelEl = createElement('span', { className: GradeFeatureRule.CLASS_RULE_LABEL, textContent: rule.label });
+    const iconEl = createElement('span', { className: CSS_CLASSES.RULE_ICON, textContent: icon });
+    const labelEl = createElement('span', { className: CSS_CLASSES.RULE_LABEL, textContent: rule.label });
     const pointsEl = createElement('span', {
-      className: `${GradeFeatureRule.CLASS_RULE_POINTS} ${pointsClass}`,
+      className: `${CSS_CLASSES.RULE_POINTS} ${pointsClass}`,
       textContent: pointsDisplay
     });
 
@@ -231,7 +247,7 @@ export default class GradeFeatureRule extends PluginBase {
 
   private createCopyButton(selector: string): HTMLElement {
     const copyIcon = createElement('span', {
-      className: GradeFeatureRule.CLASS_COPY_ICON,
+      className: CSS_CLASSES.COPY_ICON,
       innerHTML: '📋',
     });
 
@@ -282,13 +298,13 @@ export default class GradeFeatureRule extends PluginBase {
         hideTimeout = null;
       }
       this.positionTooltip(tooltip, triggerElement);
-      tooltip.classList.add(GradeFeatureRule.CLASS_TOOLTIP_VISIBLE);
+      tooltip.classList.add(CSS_CLASSES.TOOLTIP_VISIBLE);
     };
 
     const hideTooltip = () => {
       hideTimeout = window.setTimeout(() => {
         if (!isTooltipHovered && !isTriggerHovered) {
-          tooltip.classList.remove(GradeFeatureRule.CLASS_TOOLTIP_VISIBLE);
+          tooltip.classList.remove(CSS_CLASSES.TOOLTIP_VISIBLE);
         }
       }, 100);
     };
@@ -318,7 +334,7 @@ export default class GradeFeatureRule extends PluginBase {
     const tooltipRect = tooltip.getBoundingClientRect();
     const viewportWidth = window.innerWidth;
     const viewportHeight = window.innerHeight;
-    const margin = 15;
+    const margin = TOOLTIP_MARGIN;
 
     let left = triggerRect.right + margin;
     let top = triggerRect.top + triggerRect.height / 2 - tooltipRect.height / 2;
