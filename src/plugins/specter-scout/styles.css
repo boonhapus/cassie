@@ -1,34 +1,22 @@
-body._cassie-highlighter-active {
+body._cassie-scout-active {
   cursor: crosshair !important;
 }
 
-body._cassie-highlighter-active * {
-  pointer-events: none !important;
-}
-
-body._cassie-highlighter-active ._cassie-highlight,
-body._cassie-highlighter-active ._cassie-panel,
-body._cassie-highlighter-active ._cassie-panel * {
-  pointer-events: auto !important;
-}
-
-#_cassie-highlighter-overlay._cassie-highlight {
-  position: absolute;
+#_cassie-scout-overlay._cassie-highlight {
+  position: fixed;
   display: none;
   border: 2px solid var(--cassie-pink);
-  background: rgba(255, 255, 255, 0.85);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background: rgba(255, 72, 118, 0.08);
   pointer-events: none;
-  z-index: 999998;
+  z-index: 2147483646;
   box-sizing: border-box;
-  transition: all 0.1s ease;
-  box-shadow: 0 0 0 1px rgba(255, 72, 118, 0.1),
-    0 0 12px var(--cassie-pink),
-    0 0 20px rgba(255, 72, 118, 0.2);
+  transition: all 0.08s ease-out;
+  box-shadow:
+    0 0 0 1px rgba(255, 72, 118, 0.15),
+    0 0 8px rgba(255, 72, 118, 0.22);
 }
 
-#_cassie-highlighter-panel._cassie-panel {
+#_cassie-scout-panel._cassie-panel {
   position: fixed;
   display: flex;
   flex-direction: column;
@@ -37,11 +25,12 @@ body._cassie-highlighter-active ._cassie-panel * {
   background: var(--cassie-card);
   border: 2px solid var(--cassie-pink);
   border-radius: 8px;
-  box-shadow: 0 0 0 1px rgba(255, 72, 118, 0.1),
+  box-shadow:
+    0 0 0 1px rgba(255, 72, 118, 0.1),
     0 0 12px var(--cassie-pink),
     0 0 20px rgba(255, 72, 118, 0.3),
     0 4px 24px rgba(0, 0, 0, 0.15);
-  z-index: 999999;
+  z-index: 2147483647;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   font-size: 13px;
   color: var(--cassie-foreground);
@@ -101,7 +90,9 @@ body._cassie-highlighter-active ._cassie-panel * {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: background 0.15s, color 0.15s;
+  transition:
+    background 0.15s,
+    color 0.15s;
 }
 
 ._cassie-pos-btn:hover {
@@ -140,6 +131,33 @@ body._cassie-highlighter-active ._cassie-panel * {
   background: rgba(16, 185, 129, 0.15);
 }
 
+._cassie-panel-status {
+  min-height: 22px;
+  padding: 4px 12px;
+  border-top: 1px solid var(--cassie-border);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-align: center;
+  color: transparent;
+  background: var(--cassie-background);
+  transform: translateY(2px);
+  opacity: 0;
+  transition:
+    color 0.15s ease,
+    opacity 0.15s ease,
+    transform 0.15s ease,
+    background 0.15s ease;
+}
+
+._cassie-panel-status--visible {
+  color: #052e16;
+  background: rgba(16, 185, 129, 0.35);
+  border-top-color: rgba(16, 185, 129, 0.7);
+  opacity: 1;
+  transform: translateY(0);
+}
+
 ._cassie-panel-hint {
   padding: 8px 12px;
   background: var(--cassie-muted);
@@ -159,7 +177,10 @@ body._cassie-highlighter-active ._cassie-panel * {
   border: 1px solid var(--cassie-border);
   border-radius: 6px;
   cursor: pointer;
-  transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    box-shadow 0.15s;
 }
 
 ._cassie-candidate:hover {
